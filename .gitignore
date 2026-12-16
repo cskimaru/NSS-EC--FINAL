@@ -10,3 +10,4 @@ config/owner.json
 # measured results are committed, smoke runs of the harness are not
 results/_smoke/
 config/prices.json
+logs/

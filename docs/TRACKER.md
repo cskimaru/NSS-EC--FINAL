@@ -44,6 +44,7 @@ Pass or fail checks that run without the clouds are in `tests/` and are listed i
 | 2026-12-16 | `tests/unit/test_experiment_harness.py` | proves a cloud that drops its objects makes the run INVALID |
 | 2026-12-16 | No pass, fail or verdict words. Each run prints bytes confirmed at each cloud and counts out of totals | labels say nothing, numbers can be checked |
 | 2026-12-16 | Headline measures per experiment: Hamming distance of real against adversary-derived shard keys (V02), upper 95% bound on miss rate when zero misses (S02, S04, V02), read latency change with one cloud down (R01) | each experiment reports a quantity the thesis can argue from |
+| 2026-12-16 | `scripts/run_overnight.sh` and `python -m experiments summary` | one unattended run of every experiment, then `results/SUMMARY.md` |
 | 2026-12-16 | `config/prices.example.json` with empty values | no price is built in, the owner enters them |
 
 ## Decisions
@@ -52,6 +53,7 @@ Pass or fail checks that run without the clouds are in `tests/` and are listed i
 - Money is computed only from measured bytes and request counts times the owner's prices.
 
 ## Next actions for the owner
+0. Overnight: `nohup systemd-inhibit --what=idle:sleep scripts/run_overnight.sh > /dev/null 2>&1 &`, then read `results/SUMMARY.md` and `logs/`.
 1. Pull the branch on the workstation, start the services, run `python -m experiments check`.
 2. Run one experiment first, `python -m experiments run V01_placement`, and read the per-cloud bytes in the result file.
 3. Copy `config/prices.example.json` to `config/prices.json` and fill every value from the provider price pages.
