@@ -44,6 +44,11 @@ def import_key(lib_path: str, token_label: str, pin: str, k: bytes, label: str =
                 Attribute.EXTRACTABLE: False,
                 Attribute.SIGN: True,
                 Attribute.VERIFY: True,
+                Attribute.ENCRYPT: False,
+                Attribute.DECRYPT: False,
+                Attribute.WRAP: False,
+                Attribute.UNWRAP: False,
+                Attribute.DERIVE: False,
             }
         )
 
