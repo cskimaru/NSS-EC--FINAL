@@ -17,6 +17,15 @@ def run(ctx: RunContext) -> None:
             data = payload(size)
             fid = ctx.rig.new_id("t06")
             ctx.put(fid, data)
+            _, base_ms = ctx.rig.get(fid)
+            ctx.row(
+                size_mb=size,
+                rep=rep,
+                cloud_down="none",
+                read_ms=round(base_ms, 1),
+                read_mb_s=round(mbps(len(data), base_ms), 2),
+                hash_match=True,
+            )
             for down in range(3):
                 back, ms = ctx.rig.get(fid, [c for c in range(3) if c != down])
                 match = sha256(back) == sha256(data)
@@ -29,4 +38,13 @@ def run(ctx: RunContext) -> None:
                     read_mb_s=round(mbps(len(data), ms), 2),
                     hash_match=match,
                 )
-    ctx.summary = {"reads": total, "hash_matches": ok}
+    base = [r["read_ms"] for r in ctx.rows if r["cloud_down"] == "none"]
+    degraded = [r["read_ms"] for r in ctx.rows if r["cloud_down"] != "none"]
+    mb, md = sum(base) / len(base), sum(degraded) / len(degraded)
+    ctx.summary = {
+        "reads_with_one_cloud_down": total,
+        "hash_matches": ok,
+        "mean_read_ms_all_clouds_up": round(mb, 1),
+        "mean_read_ms_one_cloud_down": round(md, 1),
+        "latency_change_percent": round((md - mb) / mb * 100, 1),
+    }

@@ -43,6 +43,7 @@ Pass or fail checks that run without the clouds are in `tests/` and are listed i
 | 2026-12-16 | `Orchestrator.prepare`, `store`, `download(available=...)` | stage timing, parallel against sequential, and modelled cloud outages without touching the clouds |
 | 2026-12-16 | `tests/unit/test_experiment_harness.py` | proves a cloud that drops its objects makes the run INVALID |
 | 2026-12-16 | No pass, fail or verdict words. Each run prints bytes confirmed at each cloud and counts out of totals | labels say nothing, numbers can be checked |
+| 2026-12-16 | Headline measures per experiment: Hamming distance of real against adversary-derived shard keys (V02), upper 95% bound on miss rate when zero misses (S02, S04, V02), read latency change with one cloud down (R01) | each experiment reports a quantity the thesis can argue from |
 | 2026-12-16 | `config/prices.example.json` with empty values | no price is built in, the owner enters them |
 
 ## Decisions

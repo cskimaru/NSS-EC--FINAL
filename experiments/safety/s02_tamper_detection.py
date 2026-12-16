@@ -99,4 +99,7 @@ def run(ctx: RunContext) -> None:
         "detected": detected,
         "detection_rate": detected / attacks if attacks else 0,
         "silent_wrong_data": silent_wrong,
+        "upper_95pct_bound_on_miss_rate": round(3 / attacks, 5)
+        if detected == attacks and attacks
+        else None,
     }

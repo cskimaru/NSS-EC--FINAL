@@ -50,4 +50,7 @@ def run(ctx: RunContext) -> None:
         "six_of_nine_failed": bad6,
         "five_of_nine_rejected": rejected5,
         "five_of_nine_returned_data": wrong5,
+        "upper_95pct_bound_on_six_of_nine_failure_rate": round(3 / ok6, 6)
+        if bad6 == 0 and ok6
+        else None,
     }

@@ -34,9 +34,14 @@ def _open_all(fid: str, held: dict[int, bytes], master: bytes, tag: bytes) -> tu
     return tried, opened
 
 
+def _hamming_bits(a: bytes, b: bytes) -> int:
+    return sum(bin(x ^ y).count("1") for x, y in zip(a, b, strict=True))
+
+
 def run(ctx: RunContext) -> None:
     view = ctx.rig.view
     attempts = opened = 0
+    distances: list[int] = []
     for size in ctx.params["sizes_mb"]:
         for rep in range(ctx.params["reps"]):
             data = payload(size)
@@ -58,7 +63,19 @@ def run(ctx: RunContext) -> None:
                     except Exception:
                         master, rebuilt_master = os.urandom(32), False
                     t = o = 0
+                    true_keys = None
+                    if rebuilt_master:
+                        meta = {"file_id": fid, "master": master.hex()}
+                        true_keys = ctx.rig.orch.bus.call("key", "derive", meta)[0]["keys"]
                     for tag in (bytes(32), os.urandom(32)):
+                        if true_keys:
+                            guess_root = keys.derive_root(master, tag)
+                            for i in held:
+                                distances.append(
+                                    _hamming_bits(
+                                        keys.shard_key(guess_root, i), bytes.fromhex(true_keys[i])
+                                    )
+                                )
                         dt, do = _open_all(fid, held, master, tag)
                         t, o = t + dt, o + do
                     attempts, opened = attempts + t, opened + o
@@ -83,4 +100,17 @@ def run(ctx: RunContext) -> None:
                 decrypt_attempts=1,
                 decrypted=int(sha256(back) == sha256(data)),
             )
-    ctx.summary = {"adversary_attempts": attempts, "adversary_successes": opened}
+    ctx.summary = {
+        "adversary_attempts": attempts,
+        "adversary_successes": opened,
+        "upper_95pct_bound_on_success_rate": round(3 / attempts, 5)
+        if opened == 0 and attempts
+        else None,
+        "key_pairs_compared": len(distances),
+        "hamming_bits_mean_of_256": round(sum(distances) / len(distances), 2)
+        if distances
+        else None,
+        "hamming_bits_min": min(distances) if distances else None,
+        "hamming_bits_max": max(distances) if distances else None,
+        "hamming_bits_expected_for_independent_keys": 128,
+    }
