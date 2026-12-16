@@ -1,10 +1,10 @@
-"""T12 Parallel against sequential upload of the 12 objects. The order of the two is alternated."""
+"""R04 (was T12) Parallel against sequential upload of the 12 objects. The order of the two is alternated."""
 
 import time
 
 from experiments.harness import RunContext, mbps, payload
 
-ID = "T12_parallel"
+ID = "R04_parallel_transfer"
 TITLE = "Parallel and sequential transfer to the clouds"
 GOAL = "resilience"
 DEFAULTS = {"sizes_mb": [1, 10, 100], "reps": 5}

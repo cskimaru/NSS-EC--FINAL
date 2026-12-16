@@ -4,21 +4,21 @@ import importlib
 from types import ModuleType
 
 MODULES = [
-    "experiments.safety.t14_roundtrip",
-    "experiments.safety.t15_tamper",
-    "experiments.safety.t05_entropy",
-    "experiments.safety.t04_erasure",
-    "experiments.sovereignty.t01_placement",
-    "experiments.sovereignty.t02_threshold",
-    "experiments.sovereignty.t17_sovereignty",
-    "experiments.cost.t10_storage",
-    "experiments.cost.t11_baselines",
-    "experiments.cost.t18_monthly_cost",
-    "experiments.resilience.t06_recovery",
-    "experiments.resilience.t07_cascading",
-    "experiments.resilience.t03_overhead",
-    "experiments.resilience.t12_parallel",
-    "experiments.resilience.t16_concurrent",
+    "experiments.safety.s01_roundtrip",
+    "experiments.safety.s02_tamper_detection",
+    "experiments.safety.s03_ciphertext_entropy",
+    "experiments.safety.s04_erasure_recovery",
+    "experiments.sovereignty.v01_placement",
+    "experiments.sovereignty.v02_collusion",
+    "experiments.sovereignty.v03_end_to_end",
+    "experiments.cost.c01_storage_overhead",
+    "experiments.cost.c02_scheme_comparison",
+    "experiments.cost.c03_monthly_cost",
+    "experiments.resilience.r01_one_cloud_down",
+    "experiments.resilience.r02_two_clouds_down",
+    "experiments.resilience.r03_stage_timing",
+    "experiments.resilience.r04_parallel_transfer",
+    "experiments.resilience.r05_concurrent_clients",
 ]
 
 

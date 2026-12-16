@@ -1,4 +1,4 @@
-"""T04 Erasure coding. Any 6 of 9 shards rebuild the data, 5 do not, and clouds can drop out."""
+"""S04 (was T04) Erasure coding. Any 6 of 9 shards rebuild the data, 5 do not."""
 
 from itertools import combinations
 
@@ -6,7 +6,7 @@ from core import erasure
 from core.constants import RS_K, RS_N
 from experiments.harness import RunContext, payload, sha256
 
-ID = "T04_erasure"
+ID = "S04_erasure_recovery"
 TITLE = "RS(9,6) recovery from every shard combination"
 GOAL = "safety"
 DEFAULTS = {"sizes_mb": [1, 10], "reps": 1}

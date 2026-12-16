@@ -1,4 +1,5 @@
-"""T02 Threshold and collusion. What clouds can do with everything they hold, without the owner key.
+"""V02 (was T02) Collusion of clouds. Everything they hold, without the owner key.
+
 
 One cloud, any two clouds and all three clouds each try to rebuild the data from the bytes they
 hold. They know the format and the algorithms. They do not have K, so they guess K' (a zero tag
@@ -12,7 +13,7 @@ from core import aead, keys, layout, shamir
 from core.constants import NUM_CSP, SHARDS_PER_CSP
 from experiments.harness import RunContext, payload, sha256
 
-ID = "T02_threshold"
+ID = "V02_collusion"
 TITLE = "Collusion of clouds without the owner key"
 GOAL = "sovereignty"
 DEFAULTS = {"sizes_mb": [1, 10], "reps": 1}

@@ -1,4 +1,4 @@
-"""T11 Baselines. The same file stored four ways on the same clouds.
+"""C02 (was T11) Baselines. The same file stored four ways on the same clouds.
 
 A plain copy at one cloud, AES-GCM at one cloud, RS(9,6) without encryption spread over three
 clouds, three full copies, and NSS-EC. Bytes stored come from listing the buckets.
@@ -13,7 +13,7 @@ from core import erasure
 from core.constants import NUM_CSP, RS_N, SHARDS_PER_CSP
 from experiments.harness import RunContext, mbps, payload, sha256
 
-ID = "T11_baselines"
+ID = "C02_scheme_comparison"
 TITLE = "NSS-EC against simpler storage schemes"
 GOAL = "cost"
 DEFAULTS = {"sizes_mb": [1, 10, 100], "reps": 3}

@@ -1,4 +1,4 @@
-"""T17 Sovereignty on the real clouds, end to end.
+"""V03 (was T17) Sovereignty on the real clouds, end to end.
 
 Checks (a) no plain hash or plaintext fragment is stored at any cloud, (b) the owner reads with
 any one cloud down, (c) the owner cannot read with two clouds down and gets an error, never wrong
@@ -11,7 +11,7 @@ import hashlib
 from core.constants import NUM_CSP
 from experiments.harness import RunContext, payload
 
-ID = "T17_sovereignty"
+ID = "V03_end_to_end"
 TITLE = "Sovereignty properties on the real clouds"
 GOAL = "sovereignty"
 DEFAULTS = {"sizes_mb": [1, 10], "reps": 1}

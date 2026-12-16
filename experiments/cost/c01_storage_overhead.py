@@ -1,9 +1,9 @@
-"""T10 Storage. Bytes really stored at each cloud against the size of the file."""
+"""C01 (was T10) Storage. Bytes really stored at each cloud against the size of the file."""
 
 from core.constants import RS_K, RS_N
 from experiments.harness import RunContext, payload
 
-ID = "T10_storage"
+ID = "C01_storage_overhead"
 TITLE = "Measured storage overhead"
 GOAL = "cost"
 DEFAULTS = {"sizes_mb": [1, 10, 100], "reps": 3}

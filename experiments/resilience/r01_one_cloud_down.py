@@ -1,8 +1,8 @@
-"""T06 Recovery with one cloud down. Each cloud is left out in turn and the file must still read."""
+"""R01 (was T06) Recovery with one cloud down. Each cloud is left out in turn and the file must still read."""
 
 from experiments.harness import RunContext, mbps, payload, sha256
 
-ID = "T06_recovery"
+ID = "R01_one_cloud_down"
 TITLE = "Read with one cloud unavailable"
 GOAL = "resilience"
 DEFAULTS = {"sizes_mb": [1, 10, 100], "reps": 3}

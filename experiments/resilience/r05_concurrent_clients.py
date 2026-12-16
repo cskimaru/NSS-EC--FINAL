@@ -1,11 +1,11 @@
-"""T16 Concurrent clients. N clients upload at the same time, aggregate throughput is measured."""
+"""R05 (was T16) Concurrent clients. N clients upload at the same time, aggregate throughput is measured."""
 
 import time
 from concurrent.futures import ThreadPoolExecutor
 
 from experiments.harness import RunContext, mbps, payload
 
-ID = "T16_concurrent"
+ID = "R05_concurrent_clients"
 TITLE = "Aggregate throughput with several clients"
 GOAL = "resilience"
 DEFAULTS = {"sizes_mb": [10], "reps": 2, "clients": [1, 2, 4, 8]}

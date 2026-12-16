@@ -1,4 +1,4 @@
-"""T15 Tamper detection. One byte is changed in a stored object at a cloud, then the file is read.
+"""S02 (was T15) Tamper detection. One byte is changed in a stored object at a cloud, then the file is read.
 
 Every object is attacked at three places (nonce, middle of ciphertext, tag). A read must never
 return the wrong data. Shards 6 to 8 are reached by reading with cloud 0 excluded.
@@ -9,7 +9,7 @@ import json
 from core.constants import NONCE_LEN, NUM_CSP, RS_N, SHARDS_PER_CSP
 from experiments.harness import RunContext, payload
 
-ID = "T15_tamper"
+ID = "S02_tamper_detection"
 TITLE = "One-byte tamper detection at the clouds"
 GOAL = "safety"
 DEFAULTS = {"sizes_mb": [1], "reps": 1}

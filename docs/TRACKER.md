@@ -8,25 +8,27 @@ Last update: 2026-12-16, branch `standards-and-skills`.
 An experiment counts only if real bytes reached all three clouds. After each upload the harness lists every bucket and checks that each cloud holds 3 shards of the exact expected size and 1 share. If not, the run is saved with status `INVALID` and its numbers are never quoted. Every result file carries the per-cloud object names and bytes as evidence. Test objects are deleted at the end of the run and anything left behind is written into the file.
 
 ## Experiments
+Ids are ordered by goal: S safety, V sovereignty, C cost, R resilience. The Old test column maps to the earlier repository.
+
 Status values. `ported` means written and checked against in-memory clouds only. `run` means the owner ran it on the workstation and the file is in `results/`.
 
 | Id | Old test | Goal | Folder | Status | Notes |
 |---|---|---|---|---|---|
-| T14_roundtrip | T14 | Safety | experiments/safety | ported | upload, download, hash match, MB/s, bytes per cloud |
-| T15_tamper | T03 tamper, T15 | Safety | experiments/safety | ported | 9 shards x 3 positions plus 3 shares per file, detection rate |
-| T05_entropy | T05 entropy | Safety | experiments/safety | ported | structured plaintext so plaintext and shard entropy differ |
-| T04_erasure | T04 | Safety | experiments/safety | ported | 84 combinations of 6, 126 of 5, seven cloud outage sets |
-| T01_placement | T01 key placement | Sovereignty | experiments/sovereignty | ported | the old test sent nothing to the clouds, this one fails if it does not |
-| T02_threshold | T02, T05 adversary | Sovereignty | experiments/sovereignty | ported | one, two, three colluding clouds without K'. T05 adversary is merged here |
-| T17_sovereignty | new | Sovereignty | experiments/sovereignty | ported | no plain hash stored, one cloud down reads, two down fails safely, bytes by jurisdiction. Destroying K is not run on the real token |
-| T10_storage | T10 | Cost | experiments/cost | ported | overhead ratio against 1.5 |
-| T11_baselines | T11 | Cost | experiments/cost | ported | plain, AES-GCM, RS only, three copies, NSS-EC, all written to the clouds |
-| T18_monthly_cost | new | Cost | experiments/cost | ported, needs prices | needs `config/prices.json` from the owner, otherwise INVALID |
-| T06_recovery | T06 | Resilience | experiments/resilience | ported | each cloud left out in turn |
-| T07_cascading | T07 | Resilience | experiments/resilience | ported | two or three clouds out, must refuse, never wrong data |
-| T03_overhead | T03 overhead, T01 parallel encode | Resilience | experiments/resilience | ported | prepare, store, download times |
-| T12_parallel | T12 | Resilience | experiments/resilience | ported | parallel against sequential, order alternated |
-| T16_concurrent | T16 | Resilience | experiments/resilience | ported | 1, 2, 4, 8 clients |
+| S01_roundtrip | T14 | Safety | experiments/safety | ported | upload, download, hash match, MB/s, bytes per cloud |
+| S02_tamper_detection | T03 tamper, T15 | Safety | experiments/safety | ported | 9 shards x 3 positions plus 3 shares per file, detection rate |
+| S03_ciphertext_entropy | T05 entropy | Safety | experiments/safety | ported | structured plaintext so plaintext and shard entropy differ |
+| S04_erasure_recovery | T04 | Safety | experiments/safety | ported | 84 combinations of 6, 126 of 5, seven cloud outage sets |
+| V01_placement | T01 key placement | Sovereignty | experiments/sovereignty | ported | the old test sent nothing to the clouds, this one fails if it does not |
+| V02_collusion | T02, T05 adversary | Sovereignty | experiments/sovereignty | ported | one, two, three colluding clouds without K'. T05 adversary is merged here |
+| V03_end_to_end | new | Sovereignty | experiments/sovereignty | ported | no plain hash stored, one cloud down reads, two down fails safely, bytes by jurisdiction. Destroying K is not run on the real token |
+| C01_storage_overhead | T10 | Cost | experiments/cost | ported | overhead ratio against 1.5 |
+| C02_scheme_comparison | T11 | Cost | experiments/cost | ported | plain, AES-GCM, RS only, three copies, NSS-EC, all written to the clouds |
+| C03_monthly_cost | new | Cost | experiments/cost | ported, needs prices | needs `config/prices.json` from the owner, otherwise INVALID |
+| R01_one_cloud_down | T06 | Resilience | experiments/resilience | ported | each cloud left out in turn |
+| R02_two_clouds_down | T07 | Resilience | experiments/resilience | ported | two or three clouds out, must refuse, never wrong data |
+| R03_stage_timing | T03 overhead, T01 parallel encode | Resilience | experiments/resilience | ported | prepare, store, download times |
+| R04_parallel_transfer | T12 | Resilience | experiments/resilience | ported | parallel against sequential, order alternated |
+| R05_concurrent_clients | T16 | Resilience | experiments/resilience | ported | 1, 2, 4, 8 clients |
 | T09 | T09 provider replacement | Sovereignty | not yet | blocked | needs a fourth bucket on Silo S3, owner to create `nss-azure-new` |
 | T13 | T13 TCP RTO | Resilience | not yet | blocked | needs `tc netem` with sudo on the workstation, and a decision on the transport since the new design talks plain S3 |
 | T08 | T08 rekeying | none | dropped | dropped | the design has no key rotation, K' and crypto-shredding replace it |
@@ -43,13 +45,13 @@ Pass or fail checks that run without the clouds are in `tests/` and are listed i
 | 2026-12-16 | `config/prices.example.json` with empty values | no price is built in, the owner enters them |
 
 ## Decisions
-- Cloud outages in T04, T06, T07 and T17 are modelled by reading with a cloud excluded. The clouds themselves are not switched off.
+- Cloud outages in S04, R01, R02 and V03 are modelled by reading with a cloud excluded. The clouds themselves are not switched off.
 - Sizes and repetitions are set on the command line. The defaults are small. The thesis runs use the owner's chosen sizes and are recorded in each file.
 - Money is computed only from measured bytes and request counts times the owner's prices.
 
 ## Next actions for the owner
 1. Pull the branch on the workstation, start the services, run `python -m experiments check`.
-2. Run one experiment first, `python -m experiments run T01_placement`, and read the per-cloud bytes in the result file.
+2. Run one experiment first, `python -m experiments run V01_placement`, and read the per-cloud bytes in the result file.
 3. Copy `config/prices.example.json` to `config/prices.json` and fill every value from the provider price pages.
 4. Run the rest, then commit the files in `results/`.
 5. Decide T09 (create the fourth bucket) and T13 (sudo for `tc netem`, and the transport question).

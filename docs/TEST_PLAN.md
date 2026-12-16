@@ -12,7 +12,7 @@ Tests and experiments run on the workstation only. Nothing here uses invented nu
 ```
 tests/
   unit/          core round trips, tamper, swap, padding, thresholds
-  sovereignty/   T17, what clouds can and cannot do, on in-memory clouds
+  sovereignty/   V03 and the checks of tests/sovereignty, what clouds can and cannot do, on in-memory clouds
   hsm/           SoftHSM2 and PKCS#11 checks, skipped unless the environment is set
   guards/        frozen core and locked skills
 experiments/
@@ -29,7 +29,7 @@ results/         one folder per experiment id, one JSON file per run, plus a run
 | U1 | Round trip for every padding size, any 3 shards missing | Safety | tests/unit |
 | U2 | Tampered shard, swapped shards and cross-file use are rejected | Safety | tests/unit |
 | U3 | Shamir 2-of-3 and custodian 3-of-5 | Sovereignty | tests/unit |
-| T17 | One cloud cannot decrypt. Two or three clouds without K' cannot decrypt. Wrong owner key fails. Destroyed K makes files unreadable. One cloud down reads, two down fails. No plain hash is stored. | Sovereignty | tests/sovereignty |
+| U4 | One cloud cannot decrypt. Two or three clouds without K' cannot decrypt. Wrong owner key fails. Destroyed K makes files unreadable. One cloud down reads, two down fails. No plain hash is stored. | Sovereignty | tests/sovereignty |
 | H1 | The token gives the same K' as software HMAC and K cannot be read out | Safety | tests/hsm |
 | G1 | The core and the locked skills are unchanged | Integrity of the work | tests/guards |
 
@@ -38,10 +38,10 @@ They are written and live in `experiments/`. The table of every one, with its st
 
 | Folder | Goal | Experiments |
 |---|---|---|
-| experiments/safety | Safety | T14 round trip, T15 tamper, T05 entropy, T04 erasure |
-| experiments/sovereignty | Sovereignty | T01 placement, T02 threshold and collusion, T17 sovereignty |
-| experiments/cost | Cost | T10 storage, T11 baselines, T18 monthly cost |
-| experiments/resilience | Resilience | T06 recovery, T07 cascading, T03 overhead, T12 parallel, T16 concurrent |
+| experiments/safety | Safety | S01 round trip, S02 tamper detection, S03 ciphertext entropy, S04 erasure recovery |
+| experiments/sovereignty | Sovereignty | V01 placement, V02 collusion, V03 end to end |
+| experiments/cost | Cost | C01 storage overhead, C02 scheme comparison, C03 monthly cost |
+| experiments/resilience | Resilience | R01 one cloud down, R02 two clouds down, R03 stage timing, R04 parallel transfer, R05 concurrent clients |
 
 Not ported yet: T09 provider replacement (needs a fourth bucket) and T13 TCP retransmission timeout (needs `tc netem`). T08 re-keying is dropped because this design has no key rotation.
 

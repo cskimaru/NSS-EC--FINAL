@@ -1,4 +1,4 @@
-"""T18 Monthly cost. Measured bytes and request counts times prices the owner supplies.
+"""C03 (was T18) Monthly cost. Measured bytes and request counts times prices the owner supplies.
 
 config/prices.json is written by the owner from the providers' price pages. Nothing here is a
 built-in price. Without the file the run is INVALID. Three schemes are written to the clouds and
@@ -11,7 +11,7 @@ from pathlib import Path
 from core.constants import NUM_CSP
 from experiments.harness import InvalidRun, RunContext, payload
 
-ID = "T18_monthly_cost"
+ID = "C03_monthly_cost"
 TITLE = "Monthly storage cost from measured bytes"
 GOAL = "cost"
 DEFAULTS = {

@@ -1,8 +1,8 @@
-"""T14 Round trip. A file goes to the three clouds, comes back, and the hash must match."""
+"""S01 (was T14) Round trip. A file goes to the three clouds, comes back, and the hash must match."""
 
 from experiments.harness import RunContext, mbps, payload, sha256
 
-ID = "T14_roundtrip"
+ID = "S01_roundtrip"
 TITLE = "Round trip on the real clouds"
 GOAL = "safety"
 DEFAULTS = {"sizes_mb": [1, 10, 100], "reps": 3}

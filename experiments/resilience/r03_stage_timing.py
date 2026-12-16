@@ -1,10 +1,10 @@
-"""T03 Pipeline overhead. Time of the CPU stages, the upload to the clouds, and the download."""
+"""R03 (was T03) Pipeline overhead. Time of the CPU stages, the upload to the clouds, and the download."""
 
 import time
 
 from experiments.harness import RunContext, mbps, payload, sha256
 
-ID = "T03_overhead"
+ID = "R03_stage_timing"
 TITLE = "Time per stage of the pipeline"
 GOAL = "resilience"
 DEFAULTS = {"sizes_mb": [1, 10, 100], "reps": 3}

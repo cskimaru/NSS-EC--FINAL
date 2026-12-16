@@ -2,9 +2,9 @@
 
     python -m experiments list
     python -m experiments check                    services and clouds reachable, buckets listed
-    python -m experiments run T14_roundtrip [--sizes-mb 1,10] [--reps 3]
+    python -m experiments run S01_roundtrip [--sizes-mb 1,10] [--reps 3]
     python -m experiments run all
-    python -m experiments run T14_roundtrip --memory   in-memory clouds, harness check only
+    python -m experiments run S01_roundtrip --memory   in-memory clouds, harness check only
 
 A run that did not put real bytes on all three clouds is saved as INVALID.
 """
@@ -43,7 +43,7 @@ def main(argv: list[str]) -> int:
     exps = registry.load()
     if args.cmd == "list":
         for e in exps.values():
-            print(f"{e.ID:20} {e.GOAL:12} {e.TITLE}")
+            print(f"{e.ID:24} {e.GOAL:12} {e.TITLE}")
         return 0
     rig = Rig.memory() if getattr(args, "memory", False) else Rig.real()
     if args.cmd == "check":
@@ -65,7 +65,7 @@ def main(argv: list[str]) -> int:
         if args.prices and "prices" in params:
             params["prices"] = args.prices
         status, verdict, path = execute(mod.ID, mod.TITLE, mod.GOAL, mod.run, rig, params)
-        print(f"{mod.ID:20} {status:8} {verdict:9} {path}")
+        print(f"{mod.ID:24} {status:8} {verdict:9} {path}")
         worst = max(worst, 0 if status == "VALID" else 1)
     return worst
 

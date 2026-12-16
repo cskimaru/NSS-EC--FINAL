@@ -1,9 +1,9 @@
-"""T01 Placement. What each cloud really holds after an upload, with sizes in bytes."""
+"""V01 (was T01) Placement. What each cloud really holds after an upload, with sizes in bytes."""
 
 from core.constants import NUM_CSP, RS_K, SHAMIR_K
 from experiments.harness import RunContext, payload, shard_size
 
-ID = "T01_placement"
+ID = "V01_placement"
 TITLE = "Objects and bytes held by each cloud"
 GOAL = "sovereignty"
 DEFAULTS = {"sizes_mb": [1, 10, 100], "reps": 1}

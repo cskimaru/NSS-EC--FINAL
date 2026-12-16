@@ -1,8 +1,8 @@
-"""T07 Cascading failure. With two clouds down a read must fail loudly, never return bad data."""
+"""R02 (was T07) Cascading failure. With two clouds down a read must fail loudly, never return bad data."""
 
 from experiments.harness import RunContext, payload
 
-ID = "T07_cascading"
+ID = "R02_two_clouds_down"
 TITLE = "Read with two or three clouds unavailable"
 GOAL = "resilience"
 DEFAULTS = {"sizes_mb": [1, 10], "reps": 3}
