@@ -22,7 +22,8 @@ class Orchestrator:
     def _call(self, svc, route, meta=None, payload=b""):
         return self.bus.call(svc, route, meta, payload)
 
-    def upload(self, file_id: str, data: bytes) -> dict:
+    def prepare(self, file_id: str, data: bytes) -> list[tuple[dict, bytes]]:
+        """Run every CPU stage and return the 12 (object, blob) pairs that go to the clouds."""
         master = self._call("key", "new_master")[0]["master"]
         kd = self._call("key", "derive", {"file_id": file_id, "master": master})[0]
         er, shards = self._call("erasure", "encode", {}, data)
@@ -61,18 +62,30 @@ class Orchestrator:
                         ),
                     )
                 )
+        return blobs
+
+    def store(self, blobs: list[tuple[dict, bytes]], parallel: bool = True) -> None:
+        """Send the prepared objects to their clouds, all at once or one after another."""
+
+        def put(ob):
+            self._call("connector", "put", {"csp": ob[0]["csp"], "name": ob[0]["name"]}, ob[1])
+
+        if not parallel:
+            for ob in blobs:
+                put(ob)
+            return
         with ThreadPoolExecutor(max_workers=len(blobs)) as ex:
-            list(
-                ex.map(
-                    lambda ob: self._call(
-                        "connector", "put", {"csp": ob[0]["csp"], "name": ob[0]["name"]}, ob[1]
-                    ),
-                    blobs,
-                )
-            )
+            list(ex.map(put, blobs))
+
+    def upload(self, file_id: str, data: bytes, parallel: bool = True) -> dict:
+        blobs = self.prepare(file_id, data)
+        self.store(blobs, parallel)
         return {"file_id": file_id, "objects": len(blobs)}
 
-    def download(self, file_id: str) -> bytes:
+    def download(self, file_id: str, available: list[int] | None = None) -> bytes:
+        """Read a file. `available` limits the clouds used, to model clouds that are down."""
+        if available is not None:
+            return self._download_from(file_id, sorted(available))
         available = self._call("connector", "health")[0]["available"]
         last = None
         for _ in range(NUM_CSP):

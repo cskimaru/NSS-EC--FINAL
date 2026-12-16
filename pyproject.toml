@@ -18,6 +18,8 @@ ignore = ["TRY003", "PLR2004", "PLR0913", "S101"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S", "PLR", "TRY"]
+# Measurement scripts: broad excepts record failures on purpose, loops are long by nature.
+"experiments/*" = ["PLR", "TRY", "S110", "S112", "S311", "PLC0415", "PERF401", "SIM105", "C901"]
 "core/*" = ["E501", "B905", "PLR0917", "RUF100"]  # frozen, see docs/CODING_STANDARD.md
 "tools/freeze_core.py" = ["PERF401"]  # frozen
 # Optional dependencies (PKCS#11, boto3) are imported lazily.
@@ -32,7 +34,7 @@ check_untyped_defs = true
 warn_unused_ignores = true
 warn_redundant_casts = true
 no_implicit_optional = true
-files = ["core", "owner", "services", "tools", "tests"]
+files = ["core", "owner", "services", "tools", "tests", "experiments"]
 
 [[tool.mypy.overrides]]
 module = ["zfec", "pkcs11", "pkcs11.*", "boto3", "botocore", "botocore.*"]

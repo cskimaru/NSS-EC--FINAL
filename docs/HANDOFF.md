@@ -55,3 +55,6 @@ The old repository `nss-ec` holds the benchmarks T01 to T16, the thesis sources 
 - No secrets in git. Do not push to `main` without the owner's permission. Use a branch and a pull request.
 - Word reports use Times New Roman 12 pt. The owner writes reports to the supervisor in the first person, with few colons and semicolons.
 - Commits carry the owner's identity only, with no tool author or trailers.
+
+## Current status
+The live status of every experiment, the improvements made and the next actions are in `docs/TRACKER.md`. Read it after this file.

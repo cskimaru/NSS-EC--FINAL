@@ -33,31 +33,21 @@ results/         one folder per experiment id, one JSON file per run, plus a run
 | H1 | The token gives the same K' as software HMAC and K cannot be read out | Safety | tests/hsm |
 | G1 | The core and the locked skills are unchanged | Integrity of the work | tests/guards |
 
-## Measured experiments (to bring across from the earlier repository)
-The earlier repository holds these for the previous key schedule. Each one is repeated against this design before the thesis quotes it. The goal column is taken from the test names and must be confirmed against each script when it is ported.
+## Measured experiments
+They are written and live in `experiments/`. The table of every one, with its status, is in `docs/TRACKER.md`. Each uploads to the three real clouds, lists the buckets and is void if the expected objects are not there.
 
-| Id | Experiment | Goal | Target folder |
-|---|---|---|---|
-| T03 tamper, T15 | Tamper detection rate | Safety | experiments/safety |
-| T05 entropy | Randomness of stored shards | Safety | experiments/safety |
-| T04 | Erasure coding behaviour | Safety | experiments/safety |
-| T14 | Round trip on real files | Safety | experiments/safety |
-| T01 | Where keys and shares sit on the clouds | Sovereignty | experiments/sovereignty |
-| T02 | Threshold behaviour | Sovereignty | experiments/sovereignty |
-| T05 adversary | What colluding clouds can learn | Sovereignty | experiments/sovereignty |
-| T09 | Provider replacement | Sovereignty | experiments/sovereignty |
-| T10 | Storage efficiency | Cost | experiments/cost |
-| T11 | Comparison with baselines | Cost | experiments/cost |
-| New | Money per month from measured bytes times a price the owner enters | Cost | experiments/cost |
-| T06 | Recovery | Resilience | experiments/resilience |
-| T07 | Cascading failure | Resilience | experiments/resilience |
-| T03 overhead, T12, T16 | Pipeline overhead, parallelism, concurrency | Resilience | experiments/resilience |
-| T13 | TCP retransmission timeout | Resilience | experiments/resilience |
+| Folder | Goal | Experiments |
+|---|---|---|
+| experiments/safety | Safety | T14 round trip, T15 tamper, T05 entropy, T04 erasure |
+| experiments/sovereignty | Sovereignty | T01 placement, T02 threshold and collusion, T17 sovereignty |
+| experiments/cost | Cost | T10 storage, T11 baselines, T18 monthly cost |
+| experiments/resilience | Resilience | T06 recovery, T07 cascading, T03 overhead, T12 parallel, T16 concurrent |
 
-T08 re-keying has no counterpart here. This design has no key rotation, and K' and crypto-shredding take its place. Its results are not carried across.
+Not ported yet: T09 provider replacement (needs a fourth bucket) and T13 TCP retransmission timeout (needs `tc netem`). T08 re-keying is dropped because this design has no key rotation.
 
 ## Rules for every experiment
 - One command runs it, and it writes one JSON file per run under `results/<id>/`.
 - The file records the date, the commit, the parameters, the raw numbers and the environment, so the figure can be traced.
 - No price, rate or size is hardcoded. They come from `config/` or the command line.
 - A run that fails is kept in the log, not deleted.
+- Data must reach all three clouds. A run that does not is saved as INVALID.

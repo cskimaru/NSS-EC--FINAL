@@ -1,0 +1,31 @@
+"""T06 Recovery with one cloud down. Each cloud is left out in turn and the file must still read."""
+
+from experiments.harness import RunContext, mbps, payload, sha256
+
+ID = "T06_recovery"
+TITLE = "Read with one cloud unavailable"
+GOAL = "resilience"
+DEFAULTS = {"sizes_mb": [1, 10, 100], "reps": 3}
+
+
+def run(ctx: RunContext) -> None:
+    ok = total = 0
+    for size in ctx.params["sizes_mb"]:
+        for rep in range(ctx.params["reps"]):
+            data = payload(size)
+            fid = ctx.rig.new_id("t06")
+            ctx.put(fid, data)
+            for down in range(3):
+                back, ms = ctx.rig.get(fid, [c for c in range(3) if c != down])
+                match = sha256(back) == sha256(data)
+                ok, total = ok + match, total + 1
+                ctx.row(
+                    size_mb=size,
+                    rep=rep,
+                    cloud_down=ctx.rig.view.names[down],
+                    read_ms=round(ms, 1),
+                    read_mb_s=round(mbps(len(data), ms), 2),
+                    hash_match=match,
+                )
+    ctx.summary = {"reads": total, "hash_matches": ok}
+    ctx.verdict = "PASS" if ok == total else "FAIL"

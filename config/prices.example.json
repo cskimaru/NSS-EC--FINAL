@@ -1,0 +1,8 @@
+{
+  "currency": null,
+  "source_note": "owner fills every value from each provider's price page and notes the date",
+  "storage_per_gb_month": {"AWS-Japan": null, "GCP-APAC": null, "Azure-US": null},
+  "egress_per_gb": {"AWS-Japan": null, "GCP-APAC": null, "Azure-US": null},
+  "put_per_1000": {"AWS-Japan": null, "GCP-APAC": null, "Azure-US": null},
+  "get_per_1000": {"AWS-Japan": null, "GCP-APAC": null, "Azure-US": null}
+}

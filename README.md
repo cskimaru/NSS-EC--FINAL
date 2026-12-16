@@ -18,7 +18,7 @@ Nested secret sharing with erasure coding across three clouds, with the owner ke
 
 ## Start here
 1. `docs/WORKSTATION_SETUP.md` to install the simulator and run everything.
-2. `docs/TEST_PLAN.md` for what each test proves.
+2. `docs/TEST_PLAN.md` for what each test proves, and `docs/TRACKER.md` for the current status.
 3. `docs/HANDOFF.md` for the research history and current state.
 
 ## Quick checks
