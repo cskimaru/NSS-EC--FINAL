@@ -35,4 +35,6 @@ def run(ctx: RunContext) -> None:
                     aggregate_mb_s=round(mbps(moved, wall), 2),
                     per_client_mb_s=round(mbps(moved, wall) / n, 2),
                 )
-    ctx.verdict = "MEASURED"
+    for n in ctx.params["clients"]:
+        rates = [r["aggregate_mb_s"] for r in ctx.rows if r["clients"] == n]
+        ctx.summary[f"mean_aggregate_mb_s_{n}_clients"] = round(sum(rates) / len(rates), 2)

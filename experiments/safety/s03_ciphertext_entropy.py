@@ -53,4 +53,3 @@ def run(ctx: RunContext) -> None:
         "max_plaintext_entropy": round(plain_worst, 5),
     }
     ctx.summary["largest_shortfall_vs_random"] = round(gap, 5)
-    ctx.verdict = "PASS" if gap < 0.005 else "FAIL"

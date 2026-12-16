@@ -32,5 +32,11 @@ def run(ctx: RunContext) -> None:
                     expected_shard_bytes=shard_size(len(data)),
                     holds_enough_alone=not cannot_rebuild_alone,
                 )
-    ctx.summary = {"clouds": NUM_CSP, "every_cloud_below_both_thresholds": all_ok}
-    ctx.verdict = "PASS" if all_ok else "FAIL"
+    shares = [r["share_of_total"] for r in ctx.rows]
+    ctx.summary = {
+        "clouds": NUM_CSP,
+        "objects_checked": len(ctx.rows),
+        "clouds_able_to_rebuild_alone": sum(r["holds_enough_alone"] for r in ctx.rows),
+        "smallest_share_of_total": min(shares),
+        "largest_share_of_total": max(shares),
+    }

@@ -34,10 +34,11 @@ class Harness(unittest.TestCase):
 
     def test_run_without_evidence_is_saved_as_invalid(self):
         with tempfile.TemporaryDirectory() as tmp:
-            status, verdict, path = execute(
+            status, record, path = execute(
                 "TX", "empty", "safety", lambda ctx: None, Rig.memory(), {}, Path(tmp)
             )
-            self.assertEqual((status, verdict), ("INVALID", "VOID"))
+            self.assertEqual(status, "INVALID")
+            self.assertIn("no data reached", record["reason"])
             self.assertTrue(path.exists())
 
     def test_cleanup_leaves_the_buckets_empty(self):

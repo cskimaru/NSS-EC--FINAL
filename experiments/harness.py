@@ -235,7 +235,6 @@ class RunContext:
     evidence: list[dict] = field(default_factory=list)
     summary: dict = field(default_factory=dict)
     notes: list[str] = field(default_factory=list)
-    verdict: str = "NOT SET"
 
     def row(self, **values: Any) -> None:
         self.rows.append(values)
@@ -260,8 +259,8 @@ def execute(
     rig: Rig,
     params: dict,
     out_root: Path | None = None,
-) -> tuple[str, str, Path]:
-    """Run one experiment, always save a result file, and return (status, verdict, path)."""
+) -> tuple[str, dict, Path]:
+    """Run one experiment, always save a result file, and return (status, record, path)."""
     ctx = RunContext(exp_id, title, goal, rig, params)
     started = datetime.now(UTC)
     t0 = time.perf_counter()
@@ -269,14 +268,18 @@ def execute(
     try:
         body(ctx)
     except InvalidRun as exc:
-        status, reason, ctx.verdict = "INVALID", str(exc), "VOID"
+        status, reason = "INVALID", str(exc)
     except Exception as exc:
-        status, reason, ctx.verdict = "ERROR", f"{type(exc).__name__}: {exc}", "ERROR"
+        status, reason = "ERROR", f"{type(exc).__name__}: {exc}"
     finally:
         left = rig.drop_all()
     if status == "VALID" and not ctx.evidence:
-        status, reason, ctx.verdict = "INVALID", "no data reached the clouds in this run", "VOID"
+        status, reason = "INVALID", "no data reached the clouds in this run"
     root = out_root or (RESULTS if rig.backend == "real-clouds" else RESULTS / "_smoke")
+    confirmed = [0] * NUM_CSP
+    for item in ctx.evidence:
+        for csp, c in enumerate(item["clouds"]):
+            confirmed[csp] += c["bytes"]
     out_dir = root / exp_id
     out_dir.mkdir(parents=True, exist_ok=True)
     number = next_run_number(out_dir)
@@ -288,7 +291,6 @@ def execute(
         "run": number,
         "status": status,
         "reason": reason,
-        "verdict": ctx.verdict,
         "started_utc": started.isoformat(),
         "duration_s": round(time.perf_counter() - t0, 3),
         "git": git,
@@ -298,6 +300,7 @@ def execute(
         "summary": ctx.summary,
         "notes": ctx.notes,
         "rows": ctx.rows,
+        "bytes_confirmed_at_each_cloud": dict(zip(rig.view.names, confirmed, strict=True)),
         "cloud_evidence": ctx.evidence,
         "left_behind_after_cleanup": left,
         "environment": {
@@ -317,7 +320,6 @@ def execute(
                     "experiment": exp_id,
                     "run": number,
                     "status": status,
-                    "verdict": ctx.verdict,
                     "reason": reason,
                     "commit": str(git["commit"])[:7],
                     "backend": rig.backend,
@@ -325,7 +327,7 @@ def execute(
             )
             + "\n"
         )
-    return status, ctx.verdict, path
+    return status, record, path
 
 
 __all__ = [

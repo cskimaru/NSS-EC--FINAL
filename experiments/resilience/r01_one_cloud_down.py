@@ -30,4 +30,3 @@ def run(ctx: RunContext) -> None:
                     hash_match=match,
                 )
     ctx.summary = {"reads": total, "hash_matches": ok}
-    ctx.verdict = "PASS" if ok == total else "FAIL"

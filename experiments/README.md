@@ -19,7 +19,7 @@ The services must be running (`scripts/run_services.sh`) and `config/endpoints.j
 | cost | lowest cost | C01 to C03 |
 | resilience | failure and load | R01 to R05 |
 
-Every run lists the three buckets after uploading. If a cloud does not hold 3 shards of the exact expected size and 1 share, the run is saved as `INVALID` and its numbers are void. Each file holds the date, the commit, the parameters, the rows, the per-cloud evidence and the environment.
+Every run lists the three buckets after uploading. Output is numbers only: bytes confirmed stored at each cloud and counts out of totals. There are no pass or fail labels. If a cloud does not hold 3 shards of the exact expected size and 1 share, the run is saved as `INVALID` and its numbers are void. Each file holds the date, the commit, the parameters, the rows, the per-cloud evidence and the environment.
 
 `--memory` runs against in-memory clouds. It only checks the harness, writes to `results/_smoke/`, and its numbers are never used.
 

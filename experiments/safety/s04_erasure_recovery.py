@@ -51,4 +51,3 @@ def run(ctx: RunContext) -> None:
         "five_of_nine_rejected": rejected5,
         "five_of_nine_returned_data": wrong5,
     }
-    ctx.verdict = "PASS" if bad6 == 0 and wrong5 == 0 else "FAIL"

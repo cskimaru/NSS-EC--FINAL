@@ -10,7 +10,7 @@ import time
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from core import erasure
-from core.constants import NUM_CSP, RS_N, SHARDS_PER_CSP
+from core.constants import NUM_CSP, SHARDS_PER_CSP
 from experiments.harness import RunContext, mbps, payload, sha256
 
 ID = "C02_scheme_comparison"
@@ -123,5 +123,8 @@ def run(ctx: RunContext) -> None:
     for size in ctx.params["sizes_mb"]:
         for _ in range(ctx.params["reps"]):
             _round(ctx, payload(size))
-    ctx.summary = {"schemes": 5, "shards_per_file": RS_N}
-    ctx.verdict = "MEASURED"
+    for name in sorted({r["scheme"] for r in ctx.rows}):
+        rows = [r for r in ctx.rows if r["scheme"] == name]
+        ctx.summary[f"{name}: stored bytes per file byte"] = round(
+            sum(r["overhead_ratio"] for r in rows) / len(rows), 4
+        )

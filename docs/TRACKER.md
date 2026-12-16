@@ -42,6 +42,7 @@ Pass or fail checks that run without the clouds are in `tests/` and are listed i
 | 2026-12-16 | Real-cloud guard in `Rig.put` | a run that sends nothing is void, not a result |
 | 2026-12-16 | `Orchestrator.prepare`, `store`, `download(available=...)` | stage timing, parallel against sequential, and modelled cloud outages without touching the clouds |
 | 2026-12-16 | `tests/unit/test_experiment_harness.py` | proves a cloud that drops its objects makes the run INVALID |
+| 2026-12-16 | No pass, fail or verdict words. Each run prints bytes confirmed at each cloud and counts out of totals | labels say nothing, numbers can be checked |
 | 2026-12-16 | `config/prices.example.json` with empty values | no price is built in, the owner enters them |
 
 ## Decisions

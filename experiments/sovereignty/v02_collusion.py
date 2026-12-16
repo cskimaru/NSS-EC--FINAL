@@ -84,4 +84,3 @@ def run(ctx: RunContext) -> None:
                 decrypted=int(sha256(back) == sha256(data)),
             )
     ctx.summary = {"adversary_attempts": attempts, "adversary_successes": opened}
-    ctx.verdict = "PASS" if opened == 0 else "FAIL"

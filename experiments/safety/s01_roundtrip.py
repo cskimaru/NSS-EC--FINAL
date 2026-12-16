@@ -31,4 +31,3 @@ def run(ctx: RunContext) -> None:
                 bytes_on_clouds=ev["bytes_on_clouds"],
             )
     ctx.summary = {"round_trips": total, "hash_matches": ok}
-    ctx.verdict = "PASS" if ok == total else "FAIL"

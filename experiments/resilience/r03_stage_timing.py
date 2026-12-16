@@ -38,7 +38,10 @@ def run(ctx: RunContext) -> None:
                 bytes_on_clouds=sum(c["bytes"] for c in ev),
                 hash_match=sha256(back) == sha256(data),
             )
+    n = len(ctx.rows)
     ctx.summary = {
-        "stages": "prepare (tag, RS, AES-GCM, Shamir, MAC), store (12 objects), download"
+        "mean_prepare_ms": round(sum(r["prepare_ms"] for r in ctx.rows) / n, 1),
+        "mean_store_ms": round(sum(r["store_ms"] for r in ctx.rows) / n, 1),
+        "mean_download_ms": round(sum(r["download_ms"] for r in ctx.rows) / n, 1),
+        "runs": n,
     }
-    ctx.verdict = "MEASURED"

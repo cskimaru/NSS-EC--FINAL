@@ -127,4 +127,3 @@ def run(ctx: RunContext) -> None:
         "NSS-EC read modelled as 6 shards and 2 shares from clouds 0 and 1. "
         "Egress is every byte held by those two clouds for the file."
     )
-    ctx.verdict = "MEASURED"

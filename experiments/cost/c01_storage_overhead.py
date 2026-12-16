@@ -29,4 +29,3 @@ def run(ctx: RunContext) -> None:
                 objects=ev["objects_on_clouds"],
             )
     ctx.summary = {"ideal_ratio": RS_N / RS_K, "largest_excess_over_ideal": round(worst_gap, 6)}
-    ctx.verdict = "MEASURED"

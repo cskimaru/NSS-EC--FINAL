@@ -64,9 +64,18 @@ def main(argv: list[str]) -> int:
             params["clients"] = [int(x) for x in args.clients.split(",")]
         if args.prices and "prices" in params:
             params["prices"] = args.prices
-        status, verdict, path = execute(mod.ID, mod.TITLE, mod.GOAL, mod.run, rig, params)
-        print(f"{mod.ID:24} {status:8} {verdict:9} {path}")
-        worst = max(worst, 0 if status == "VALID" else 1)
+        status, rec, path = execute(mod.ID, mod.TITLE, mod.GOAL, mod.run, rig, params)
+        print(f"\n{mod.ID}  {mod.TITLE}")
+        if status != "VALID":
+            print(f"  NOT RECORDED AS A RESULT. {rec['reason']}")
+            worst = 1
+        else:
+            for cloud, n in rec["bytes_confirmed_at_each_cloud"].items():
+                print(f"  bytes confirmed stored at {cloud}: {n}")
+            for key, value in rec["summary"].items():
+                print(f"  {key}: {value}")
+            print(f"  rows: {len(rec['rows'])}")
+        print(f"  file: {path}")
     return worst
 
 

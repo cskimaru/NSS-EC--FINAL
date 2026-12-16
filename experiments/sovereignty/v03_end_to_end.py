@@ -79,4 +79,3 @@ def run(ctx: RunContext) -> None:
                     share_of_total=round(c["bytes"] / total, 4),
                 )
     ctx.summary = {"failed_checks": failures}
-    ctx.verdict = "PASS" if failures == 0 else "FAIL"

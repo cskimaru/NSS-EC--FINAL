@@ -35,4 +35,3 @@ def run(ctx: RunContext) -> None:
                     outcome=outcome,
                 )
     ctx.summary = {"attempts": total, "refused": refused, "silent_wrong_data": wrong}
-    ctx.verdict = "PASS" if refused == total and wrong == 0 else "FAIL"

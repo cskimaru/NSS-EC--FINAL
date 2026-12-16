@@ -100,4 +100,3 @@ def run(ctx: RunContext) -> None:
         "detection_rate": detected / attacks if attacks else 0,
         "silent_wrong_data": silent_wrong,
     }
-    ctx.verdict = "PASS" if detected == attacks and silent_wrong == 0 else "FAIL"

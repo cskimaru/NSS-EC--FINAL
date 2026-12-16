@@ -33,4 +33,6 @@ def run(ctx: RunContext) -> None:
                     store_mb_s=round(mbps(len(data), ms), 2),
                     bytes_on_clouds=sum(c["bytes"] for c in ev),
                 )
-    ctx.verdict = "MEASURED"
+    for mode in ("parallel", "sequential"):
+        rates = [r["store_mb_s"] for r in ctx.rows if r["mode"] == mode]
+        ctx.summary[f"mean_{mode}_mb_s"] = round(sum(rates) / len(rates), 2)
