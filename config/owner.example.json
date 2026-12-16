@@ -1,0 +1,7 @@
+{
+  "lib": "/usr/lib/softhsm/libsofthsm2.so",
+  "primary": {"token_label": "nss-primary", "pin": "user-change-me"},
+  "standby": {"token_label": "nss-standby", "pin": "user-change-me"},
+  "custodians": {"m": 3, "n": 5, "out_dir": "custodian_shares"},
+  "restore_into": {"token_label": "nss-standby", "pin": "user-change-me"}
+}

@@ -1,0 +1,32 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  core-intact:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python -m tools.freeze_core --verify
+
+  core-frozen-guard:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Fail when a pull request touches the frozen core
+        run: |
+          changed=$(git diff --name-only origin/${{ github.base_ref }}...HEAD -- core .github/CORE_PIN tools/freeze_core.py)
+          if [ -n "$changed" ] && [[ "${{ github.event.pull_request.title }}" != "[CORE-CHANGE]"* ]]; then
+            echo "Frozen files changed:"; echo "$changed"; exit 1
+          fi
+
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v

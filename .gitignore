@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+config/endpoints.json
+config/*.secret
+.softhsm/
+custodian_shares/
+results/
+config/owner.json

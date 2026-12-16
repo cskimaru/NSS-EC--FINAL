@@ -1,0 +1,5 @@
+[
+  {"name": "AWS",   "s3_url": "http://HOST:9000", "access_key": "CHANGE", "secret_key": "CHANGE", "bucket": "nss-aws"},
+  {"name": "GCP",   "s3_url": "http://HOST:9010", "access_key": "CHANGE", "secret_key": "CHANGE", "bucket": "nss-gcp"},
+  {"name": "Azure", "s3_url": "http://HOST:9020", "access_key": "CHANGE", "secret_key": "CHANGE", "bucket": "nss-azure"}
+]

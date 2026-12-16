@@ -1,0 +1,43 @@
+"""Cloud connector service: puts, gets and deletes objects at the three S3 endpoints.
+
+config/endpoints.json (not in git) = [{"name","s3_url","access_key","secret_key","bucket"} x 3]
+"""
+import json
+from pathlib import Path
+
+from .bus import Service
+
+
+def build(endpoints: list[dict]) -> Service:
+    import boto3
+    from botocore.config import Config
+    cfg = Config(max_pool_connections=20, connect_timeout=5, read_timeout=120, retries={"max_attempts": 2, "mode": "adaptive"})
+    clients = [boto3.client("s3", endpoint_url=e["s3_url"], aws_access_key_id=e["access_key"],
+                            aws_secret_access_key=e["secret_key"], region_name="us-east-1", config=cfg) for e in endpoints]
+
+    def put(meta, payload):
+        clients[meta["csp"]].put_object(Bucket=endpoints[meta["csp"]]["bucket"], Key=meta["name"], Body=payload)
+        return {}, b""
+
+    def get(meta, payload):
+        obj = clients[meta["csp"]].get_object(Bucket=endpoints[meta["csp"]]["bucket"], Key=meta["name"])
+        return {}, obj["Body"].read()
+
+    def delete(meta, payload):
+        clients[meta["csp"]].delete_object(Bucket=endpoints[meta["csp"]]["bucket"], Key=meta["name"])
+        return {}, b""
+
+    def health(meta, payload):
+        up = []
+        for i, c in enumerate(clients):
+            try:
+                c.head_bucket(Bucket=endpoints[i]["bucket"]); up.append(i)
+            except Exception:
+                pass
+        return {"available": up}, b""
+
+    return Service("connector", {"put": put, "get": get, "delete": delete, "health": health})
+
+
+def load_endpoints(path: str = "config/endpoints.json") -> list[dict]:
+    return json.loads(Path(path).read_text())
