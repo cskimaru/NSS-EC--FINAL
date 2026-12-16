@@ -8,6 +8,7 @@ Shamir m-of-n (default 3-of-5) into custodian share files, and then dropped. A h
 normally do the backup with its own wrap and unwrap. This simulation uses Shamir on K itself, so
 K is in memory for the duration of the ceremony.
 """
+
 import json
 import secrets
 import sys
@@ -29,14 +30,22 @@ def import_key(lib_path: str, token_label: str, pin: str, k: bytes, label: str =
     """Store K in a token as a sensitive, non-extractable generic secret key usable for HMAC."""
     import pkcs11
     from pkcs11 import Attribute, KeyType, ObjectClass
+
     token = pkcs11.lib(lib_path).get_token(token_label=token_label)
     with token.open(rw=True, user_pin=pin) as session:
-        session.create_object({
-            Attribute.CLASS: ObjectClass.SECRET_KEY, Attribute.KEY_TYPE: KeyType.GENERIC_SECRET,
-            Attribute.VALUE: k, Attribute.LABEL: label, Attribute.TOKEN: True,
-            Attribute.SENSITIVE: True, Attribute.EXTRACTABLE: False,
-            Attribute.SIGN: True, Attribute.VERIFY: True,
-        })
+        session.create_object(
+            {
+                Attribute.CLASS: ObjectClass.SECRET_KEY,
+                Attribute.KEY_TYPE: KeyType.GENERIC_SECRET,
+                Attribute.VALUE: k,
+                Attribute.LABEL: label,
+                Attribute.TOKEN: True,
+                Attribute.SENSITIVE: True,
+                Attribute.EXTRACTABLE: False,
+                Attribute.SIGN: True,
+                Attribute.VERIFY: True,
+            }
+        )
 
 
 def create(cfg: dict) -> None:
@@ -50,7 +59,9 @@ def create(cfg: dict) -> None:
     out.mkdir(parents=True, exist_ok=True)
     check = _check_value(k)
     for x, y in shamir.split(k, m, n):
-        (out / f"custodian_{x}.share").write_text(json.dumps({"m": m, "n": n, "x": x, "y": hex(y), "check": check}))
+        (out / f"custodian_{x}.share").write_text(
+            json.dumps({"m": m, "n": n, "x": x, "y": hex(y), "check": check})
+        )
     print(f"wrote {n} custodian shares to {out}, any {m} restore K")
 
 
@@ -59,7 +70,9 @@ def restore(cfg: dict, share_files: list[str]) -> None:
     m = recs[0]["m"]
     k = shamir.reconstruct([(r["x"], int(r["y"], 16)) for r in recs], k=m)
     if _check_value(k) != recs[0]["check"]:
-        raise SystemExit("restored key does not match the ceremony check value, wrong or damaged shares")
+        raise SystemExit(
+            "restored key does not match the ceremony check value, wrong or damaged shares"
+        )
     import_key(cfg["lib"], cfg["restore_into"]["token_label"], cfg["restore_into"]["pin"], k)
     print(f"restored K into token {cfg['restore_into']['token_label']}")
 

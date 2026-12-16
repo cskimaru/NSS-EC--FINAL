@@ -3,16 +3,24 @@ import os
 import unittest
 
 from core import aead, decode, encode, shamir
-from core.errors import ErasureError, IntegrityError, ShamirError
 from core.constants import RS_N
+from core.errors import ErasureError, IntegrityError, ShamirError
 from owner.provider import SoftwareOwnerKey
 
 
 def round_trip(data, owner, drop=()):
     enc = encode(data, "f1", owner)
     keep = [i for i in range(RS_N) if i not in drop]
-    return decode("f1", [enc.shards[i] for i in keep], keep, [enc.nonces[i] for i in keep],
-                  enc.shares[:2], enc.padding, enc.mac, owner)
+    return decode(
+        "f1",
+        [enc.shards[i] for i in keep],
+        keep,
+        [enc.nonces[i] for i in keep],
+        enc.shares[:2],
+        enc.padding,
+        enc.mac,
+        owner,
+    )
 
 
 class ShamirTests(unittest.TestCase):
@@ -40,7 +48,7 @@ class PipelineTests(unittest.TestCase):
         self.owner = SoftwareOwnerKey()
 
     def test_round_trip_all_padding_cases(self):
-        for size in list(range(1, 14)) + [1000, 4096, 100003]:
+        for size in [*range(1, 14), 1000, 4096, 100003]:
             data = os.urandom(size)
             self.assertEqual(round_trip(data, self.owner), data, size)
 
@@ -55,22 +63,50 @@ class PipelineTests(unittest.TestCase):
 
     def test_tampered_shard_is_detected(self):
         enc = encode(os.urandom(2000), "f1", self.owner)
-        bad = bytearray(enc.shards[0]); bad[0] ^= 1
-        shards = [bytes(bad)] + enc.shards[1:6]
+        bad = bytearray(enc.shards[0])
+        bad[0] ^= 1
+        shards = [bytes(bad), *enc.shards[1:6]]
         with self.assertRaises(IntegrityError):
-            decode("f1", shards, list(range(6)), enc.nonces[:6], enc.shares[:2], enc.padding, enc.mac, self.owner)
+            decode(
+                "f1",
+                shards,
+                list(range(6)),
+                enc.nonces[:6],
+                enc.shares[:2],
+                enc.padding,
+                enc.mac,
+                self.owner,
+            )
 
     def test_shards_cannot_be_swapped(self):
         enc = encode(os.urandom(2000), "f1", self.owner)
-        shards = [enc.shards[1], enc.shards[0]] + enc.shards[2:6]
-        nonces = [enc.nonces[1], enc.nonces[0]] + enc.nonces[2:6]
+        shards = [enc.shards[1], enc.shards[0], *enc.shards[2:6]]
+        nonces = [enc.nonces[1], enc.nonces[0], *enc.nonces[2:6]]
         with self.assertRaises(IntegrityError):
-            decode("f1", shards, list(range(6)), nonces, enc.shares[:2], enc.padding, enc.mac, self.owner)
+            decode(
+                "f1",
+                shards,
+                list(range(6)),
+                nonces,
+                enc.shares[:2],
+                enc.padding,
+                enc.mac,
+                self.owner,
+            )
 
     def test_shard_of_one_file_does_not_open_in_another(self):
         enc = encode(os.urandom(2000), "f1", self.owner)
         with self.assertRaises(IntegrityError):
-            decode("f2", enc.shards[:6], list(range(6)), enc.nonces[:6], enc.shares[:2], enc.padding, enc.mac, self.owner)
+            decode(
+                "f2",
+                enc.shards[:6],
+                list(range(6)),
+                enc.nonces[:6],
+                enc.shares[:2],
+                enc.padding,
+                enc.mac,
+                self.owner,
+            )
 
     def test_aead_rejects_wrong_aad(self):
         nonce, ct = aead.seal(os.urandom(32), b"x" * 10, b"a")

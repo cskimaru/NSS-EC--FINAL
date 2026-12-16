@@ -1,3 +1,7 @@
 /core/ @cskimaru
 /.github/CORE_PIN @cskimaru
 /tools/freeze_core.py @cskimaru
+/.claude/ @cskimaru
+/skills.lock.json @cskimaru
+/tools/verify_skills.py @cskimaru
+/pyproject.toml @cskimaru

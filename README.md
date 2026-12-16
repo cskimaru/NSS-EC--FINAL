@@ -2,7 +2,7 @@
 
 Nested secret sharing with erasure coding for three clouds, with an owner key in an HSM (simulated with SoftHSM2).
 
-`core/` is frozen and verified by a manifest, a pin and CI. See `CLAUDE.md` and `docs/ARCHITECTURE.md`.
+`core/` is frozen and verified by a manifest, a pin and CI. See `docs/ARCHITECTURE.md` and `docs/CODING_STANDARD.md`.
 
 ## Setup
 ```

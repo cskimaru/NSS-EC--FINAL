@@ -5,11 +5,13 @@ upload:  key.new_master -> key.derive (HSM) -> erasure.encode -> encryption.seal
 download: connector.health -> placement.read_set -> connector.get -> sharing.reconstruct
          -> key.derive (HSM) -> encryption.open -> erasure.decode -> integrity.verify
 """
+
 from concurrent.futures import ThreadPoolExecutor
 
 from core import layout
-from core.constants import NUM_CSP, RS_N
+from core.constants import NUM_CSP
 from core.errors import IntegrityError
+
 from .bus import Service, ServiceError
 
 
@@ -24,9 +26,16 @@ class Orchestrator:
         master = self._call("key", "new_master")[0]["master"]
         kd = self._call("key", "derive", {"file_id": file_id, "master": master})[0]
         er, shards = self._call("erasure", "encode", {}, data)
-        sealed, cts = self._call("encryption", "seal", {"file_id": file_id, "size": er["size"], "keys": kd["keys"]}, shards)
+        sealed, cts = self._call(
+            "encryption",
+            "seal",
+            {"file_id": file_id, "size": er["size"], "keys": kd["keys"]},
+            shards,
+        )
         shares = self._call("sharing", "split", {"master": master})[0]["shares"]
-        mac = bytes.fromhex(self._call("integrity", "mac", {"key": kd["integrity_key"]}, data)[0]["mac"])
+        mac = bytes.fromhex(
+            self._call("integrity", "mac", {"key": kd["integrity_key"]}, data)[0]["mac"]
+        )
         objs = self._call("placement", "plan", {"file_id": file_id})[0]["objects"]
 
         csize = er["size"] + 16
@@ -34,12 +43,33 @@ class Orchestrator:
         for o in objs:
             if o["kind"] == "shard":
                 i = o["index"]
-                blobs.append((o, layout.pack_shard(bytes.fromhex(sealed["nonces"][i]), cts[i * csize:(i + 1) * csize])))
+                blobs.append(
+                    (
+                        o,
+                        layout.pack_shard(
+                            bytes.fromhex(sealed["nonces"][i]), cts[i * csize : (i + 1) * csize]
+                        ),
+                    )
+                )
             else:
                 x, y = shares[o["index"]]
-                blobs.append((o, layout.pack_share(layout.ShareRecord(file_id, x, int(y, 16), er["padding"], mac))))
+                blobs.append(
+                    (
+                        o,
+                        layout.pack_share(
+                            layout.ShareRecord(file_id, x, int(y, 16), er["padding"], mac)
+                        ),
+                    )
+                )
         with ThreadPoolExecutor(max_workers=len(blobs)) as ex:
-            list(ex.map(lambda ob: self._call("connector", "put", {"csp": ob[0]["csp"], "name": ob[0]["name"]}, ob[1]), blobs))
+            list(
+                ex.map(
+                    lambda ob: self._call(
+                        "connector", "put", {"csp": ob[0]["csp"], "name": ob[0]["name"]}, ob[1]
+                    ),
+                    blobs,
+                )
+            )
         return {"file_id": file_id, "objects": len(blobs)}
 
     def download(self, file_id: str) -> bytes:
@@ -50,19 +80,21 @@ class Orchestrator:
                 return self._download_from(file_id, available)
             except IntegrityError:
                 raise
-            except Exception as exc:                       # a cloud failed mid-read, try the others
+            except Exception as exc:  # a cloud failed mid-read, try the others
                 last = exc
                 if not available:
                     break
                 bad = getattr(exc, "csp", None)
-                available = [c for c in available if c != bad] if bad is not None else available[:-1]
+                available = (
+                    [c for c in available if c != bad] if bad is not None else available[:-1]
+                )
         raise ServiceError(f"read failed: {last}")
 
     def _fetch(self, o):
         try:
             return self._call("connector", "get", {"csp": o["csp"], "name": o["name"]})[1]
         except Exception as exc:
-            exc.csp = o["csp"]
+            exc.csp = o["csp"]  # type: ignore[attr-defined]
             raise
 
     def _download_from(self, file_id, available):
@@ -74,14 +106,34 @@ class Orchestrator:
         pieces = [layout.unpack_shard(b) for b in shard_blobs]
         indices = [o["index"] for o in rs["shards"]]
 
-        master = self._call("sharing", "reconstruct", {"shares": [[r.x, hex(r.y)] for r in recs]})[0]["master"]
-        kd = self._call("key", "derive", {"file_id": file_id, "master": master, "indices": indices})[0]
+        master = self._call("sharing", "reconstruct", {"shares": [[r.x, hex(r.y)] for r in recs]})[
+            0
+        ]["master"]
+        kd = self._call(
+            "key", "derive", {"file_id": file_id, "master": master, "indices": indices}
+        )[0]
         csize = len(pieces[0][1])
-        opened, plain = self._call("encryption", "open", {"file_id": file_id, "size": csize, "indices": indices,
-                                                          "keys": kd["keys"], "nonces": [n.hex() for n, _ in pieces]},
-                                   b"".join(c for _, c in pieces))
-        _, data = self._call("erasure", "decode", {"size": opened["size"], "indices": indices, "padding": recs[0].padding}, plain)
-        ok = self._call("integrity", "verify", {"key": kd["integrity_key"], "mac": recs[0].mac.hex()}, data)[0]["ok"]
+        opened, plain = self._call(
+            "encryption",
+            "open",
+            {
+                "file_id": file_id,
+                "size": csize,
+                "indices": indices,
+                "keys": kd["keys"],
+                "nonces": [n.hex() for n, _ in pieces],
+            },
+            b"".join(c for _, c in pieces),
+        )
+        _, data = self._call(
+            "erasure",
+            "decode",
+            {"size": opened["size"], "indices": indices, "padding": recs[0].padding},
+            plain,
+        )
+        ok = self._call(
+            "integrity", "verify", {"key": kd["integrity_key"], "mac": recs[0].mac.hex()}, data
+        )[0]["ok"]
         if not ok:
             raise IntegrityError("file integrity tag does not match")
         return data
@@ -93,8 +145,16 @@ class Orchestrator:
 
 def build(bus) -> Service:
     orch = Orchestrator(bus)
-    return Service("orchestrator", {
-        "upload": lambda meta, payload: (orch.upload(meta["file_id"], payload), b""),
-        "download": lambda meta, payload: ({}, orch.download(meta["file_id"])),
-        "delete": lambda meta, payload: (orch.delete(meta["file_id"]) or {}, b""),
-    })
+
+    def delete(meta, payload):
+        orch.delete(meta["file_id"])
+        return {}, b""
+
+    return Service(
+        "orchestrator",
+        {
+            "upload": lambda meta, payload: (orch.upload(meta["file_id"], payload), b""),
+            "download": lambda meta, payload: ({}, orch.download(meta["file_id"])),
+            "delete": delete,
+        },
+    )

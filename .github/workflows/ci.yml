@@ -9,6 +9,25 @@ jobs:
         with: { python-version: "3.12" }
       - run: python -m tools.freeze_core --verify
 
+  skills-intact:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python -m tools.verify_skills --verify
+
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt ruff mypy
+      - run: ruff check .
+      - run: ruff format --check --exclude core --exclude tools/freeze_core.py .
+      - run: mypy
+
   core-frozen-guard:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest

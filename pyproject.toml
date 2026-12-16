@@ -1,0 +1,39 @@
+[project]
+name = "nss-ec-final"
+version = "1.0.0"
+description = "Nested secret sharing with erasure coding across three clouds, with an owner key in an HSM"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [".claude", ".softhsm", "custodian_shares"]
+
+[tool.ruff.format]
+exclude = ["core"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "C4", "RUF", "S", "PL", "TRY", "PERF"]
+ignore = ["TRY003", "PLR2004", "PLR0913", "S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "PLR", "TRY"]
+"core/*" = ["E501", "B905", "PLR0917", "RUF100"]  # frozen, see docs/CODING_STANDARD.md
+"tools/freeze_core.py" = ["PERF401"]  # frozen
+# Optional dependencies (PKCS#11, boto3) are imported lazily.
+"owner/*" = ["PLC0415"]
+"services/connector_service.py" = ["PLC0415"]
+"services/run.py" = ["PLC0415", "PLR0911", "S104"]
+"services/bus.py" = ["S310"]
+
+[tool.mypy]
+python_version = "3.12"
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+files = ["core", "owner", "services", "tools", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["zfec", "pkcs11", "pkcs11.*", "boto3", "botocore", "botocore.*"]
+ignore_missing_imports = true

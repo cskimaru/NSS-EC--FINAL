@@ -5,12 +5,13 @@
 HttpBus talks to services over localhost HTTP. LocalBus calls the same handlers in-process, which
 is what the unit tests use. Both give the orchestrator the same call(service, route, meta, payload).
 """
+
 import json
 import struct
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Callable
 
 Handler = Callable[[dict, bytes], tuple[dict, bytes]]
 
@@ -26,7 +27,7 @@ def pack(meta: dict, payload: bytes = b"") -> bytes:
 
 def unpack(blob: bytes) -> tuple[dict, bytes]:
     (n,) = struct.unpack(">I", blob[:4])
-    return json.loads(blob[4:4 + n]), blob[4 + n:]
+    return json.loads(blob[4 : 4 + n]), blob[4 + n :]
 
 
 class Service:
@@ -42,8 +43,10 @@ class Service:
         svc = self
 
         class H(BaseHTTPRequestHandler):
-            def do_GET(self):                                   # health check
-                self.send_response(200); self.end_headers(); self.wfile.write(svc.name.encode())
+            def do_GET(self):  # health check
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(svc.name.encode())
 
             def do_POST(self):
                 try:
@@ -51,7 +54,7 @@ class Service:
                     meta, payload = unpack(body)
                     out_meta, out_payload = svc.handle(self.path.lstrip("/"), meta, payload)
                     code, blob = 200, pack(out_meta, out_payload)
-                except Exception as exc:                        # report every failure to the caller
+                except Exception as exc:  # report every failure to the caller
                     code, blob = 500, pack({"error": f"{type(exc).__name__}: {exc}"})
                 self.send_response(code)
                 self.send_header("Content-Length", str(len(blob)))
@@ -68,7 +71,9 @@ class LocalBus:
     def __init__(self, services: dict[str, Service]):
         self.services = services
 
-    def call(self, service: str, route: str, meta: dict | None = None, payload: bytes = b"") -> tuple[dict, bytes]:
+    def call(
+        self, service: str, route: str, meta: dict | None = None, payload: bytes = b""
+    ) -> tuple[dict, bytes]:
         return self.services[service].handle(route, meta or {}, payload)
 
 
@@ -76,8 +81,12 @@ class HttpBus:
     def __init__(self, urls: dict[str, str], timeout: float = 600):
         self.urls, self.timeout = urls, timeout
 
-    def call(self, service: str, route: str, meta: dict | None = None, payload: bytes = b"") -> tuple[dict, bytes]:
-        req = urllib.request.Request(f"{self.urls[service]}/{route}", data=pack(meta or {}, payload), method="POST")
+    def call(
+        self, service: str, route: str, meta: dict | None = None, payload: bytes = b""
+    ) -> tuple[dict, bytes]:
+        req = urllib.request.Request(
+            f"{self.urls[service]}/{route}", data=pack(meta or {}, payload), method="POST"
+        )
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                 out_meta, out_payload = unpack(resp.read())
