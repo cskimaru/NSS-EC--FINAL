@@ -8,7 +8,7 @@
 - No clever code. A reader should follow a function without running it.
 
 ## Layout and ownership
-- `core/` frozen. `owner/` owner key providers and ceremony. `services/` services and the orchestrator. `tools/` repository tooling. `tests/` all tests.
+- `core/` frozen. `owner/` owner key providers and ceremony. `services/` services and the orchestrator. `tools/` repository tooling. `tests/` pass or fail checks, `experiments/` measured runs, `results/` their output. See `docs/TEST_PLAN.md`.
 - Dependencies point one way: `services` and `owner` may import `core`, `core` imports nothing from the rest.
 
 ## Python
@@ -24,7 +24,7 @@
 - `ruff check .` and `ruff format --check` with the rules in `pyproject.toml`. Line length 100.
 - `mypy` with the configuration in `pyproject.toml`.
 - `python -m tools.freeze_core --verify` and `python -m tools.verify_skills --verify`.
-- `python -m unittest discover -s tests`.
+- `python -m unittest discover -s tests -t .`.
 - `core/` is checked by ruff for findings but never reformatted or fixed automatically, because any byte change breaks the frozen manifest.
 
 ## Tests

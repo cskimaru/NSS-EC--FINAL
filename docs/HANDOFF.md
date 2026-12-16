@@ -30,9 +30,9 @@ Why this design. The original nested design stored random keys in bundles with r
 
 ## Repository layout
 - `core/` is frozen. It is a release candidate until the owner has run the tests on the workstation and created the tag `core-v1.0.0`.
-- `owner/` providers and the key ceremony. `services/` eight services over a small bus. `tests/` unit and sovereignty tests.
+- `owner/` providers and the key ceremony. `services/` eight services over a small bus. `tests/` pass or fail checks. `docs/TEST_PLAN.md` lists every test and experiment.
 - `tools/freeze_core.py` and `tools/verify_skills.py` guard the core and the locked skills.
-- `docs/ARCHITECTURE.md`, `docs/CODING_STANDARD.md`, `docs/WORKSTATION_SETUP.md`.
+- `docs/ARCHITECTURE.md`, `docs/TEST_PLAN.md`, `docs/CODING_STANDARD.md`, `docs/WORKSTATION_SETUP.md`.
 
 ## State
 - Foundation is on `main`. Standard, skill lock, extra skills and docs are on the branch `standards-and-skills`.

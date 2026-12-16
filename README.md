@@ -1,25 +1,29 @@
 # NSS-EC-FINAL
 
-Nested secret sharing with erasure coding for three clouds, with an owner key in an HSM (simulated with SoftHSM2).
+Nested secret sharing with erasure coding across three clouds, with the owner key held in an HSM (simulated with SoftHSM2). The aim is data safety and sovereignty for an organization at the lowest possible cost.
 
-`core/` is frozen and verified by a manifest, a pin and CI. See `docs/ARCHITECTURE.md` and `docs/CODING_STANDARD.md`.
+## Layout
+| Folder | Purpose |
+|---|---|
+| `core/` | Frozen foundation. Primitives, key schedule, object layout, pipeline. |
+| `owner/` | Owner-key providers, key ceremony, custodian backup. |
+| `services/` | Eight small services and the orchestrator. |
+| `tests/` | Pass or fail checks: `unit`, `sovereignty`, `hsm`, `guards`. |
+| `experiments/` | Measured runs grouped as `safety`, `sovereignty`, `cost`, `resilience`. |
+| `results/` | Output of the experiments, one folder per id. |
+| `config/` | Example configuration. Real files are git-ignored. |
+| `scripts/` | HSM setup and service launch. |
+| `tools/` | Checks for the frozen core and the locked skills. |
+| `docs/` | Architecture, test plan, coding standard, workstation guide, handoff. |
 
-## Setup
-```
-pip install -r requirements.txt
-sudo apt install softhsm2
-scripts/softhsm_init.sh                       # two tokens: primary and standby
-export SOFTHSM2_CONF=$PWD/.softhsm/softhsm2.conf
-cp config/owner.example.json config/owner.json        # set the library path and PINs
-python3 -m owner.ceremony create config/owner.json
-cp config/endpoints.example.json config/endpoints.json  # S3 endpoints of the three clouds
-scripts/run_services.sh
-```
+## Start here
+1. `docs/WORKSTATION_SETUP.md` to install the simulator and run everything.
+2. `docs/TEST_PLAN.md` for what each test proves.
+3. `docs/HANDOFF.md` for the research history and current state.
 
-## Tests
+## Quick checks
 ```
 python -m tools.freeze_core --verify
-python -m unittest discover -s tests -v
-NSS_PKCS11_LIB=/usr/lib/softhsm/libsofthsm2.so NSS_TEST_TOKEN=nss-primary NSS_TEST_PIN=user-change-me \
-  python -m unittest tests.test_pkcs11_softhsm -v
+python -m tools.verify_skills --verify
+python -m unittest discover -s tests -t . -v
 ```

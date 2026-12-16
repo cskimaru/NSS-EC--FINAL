@@ -24,7 +24,7 @@ python -m tools.verify_skills --verify
 
 ## 3. Unit and sovereignty tests (no HSM, no network)
 ```bash
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests -t . -v
 ruff check . && mypy
 ```
 These cover the core round trips, tamper and swap detection, the T17 sovereignty cases on in-memory clouds, and the frozen core.
@@ -41,7 +41,7 @@ This creates two tokens, `nss-primary` and `nss-standby`.
 ```bash
 export NSS_PKCS11_LIB=<library path from step 1>
 export NSS_TEST_TOKEN=nss-primary NSS_TEST_PIN="$USER_PIN"
-python -m unittest tests.test_pkcs11_softhsm -v
+python -m unittest tests.hsm.test_pkcs11_softhsm -v
 ```
 It proves the token gives the same K' as software HMAC with the same key, and that the key cannot be read out of the token.
 
@@ -74,8 +74,8 @@ The research questions are data safety, sovereignty and low cost. Each needs a r
 | Wrong owner key fails | T17 | here |
 | Destroying K makes every file unreadable | T17 | here |
 | One cloud down still reads, two down fails | T17, T07 | T17 here |
-| Tampered or swapped objects are detected | test_core, T03 tamper, T15 | here and old repo |
-| The HSM never exposes K | test_pkcs11_softhsm | here |
+| Tampered or swapped objects are detected | tests/unit, T03 tamper, T15 | here and old repo |
+| The HSM never exposes K | tests/hsm | here |
 | Low cost | T10 storage efficiency | old repo, not yet ported |
 
 The T01 to T16 benchmarks live in the old repo and are not ported to this one. Before the thesis uses them against this design, port them or repeat them here, so the results describe the same key schedule. Costs are computed from measured stored bytes multiplied by a price you enter, and no price is assumed in the code.

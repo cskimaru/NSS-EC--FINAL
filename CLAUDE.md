@@ -9,7 +9,7 @@ Read `docs/HANDOFF.md` first. It holds the research history and the current stat
 - If a feature seems to need a change in `core/`, stop and tell the owner. A change to the core changes every key and object format, so it would be a new major version in a new package, not an edit.
 
 ## Layers
-- `core/` frozen. `owner/` owner-key providers, ceremony and custodian backup. `services/` the independent services and the orchestrator. `tests/` unit and sovereignty tests.
+- `core/` frozen. `owner/` owner-key providers, ceremony and custodian backup. `services/` the independent services and the orchestrator. `tests/` pass or fail checks and `experiments/` measured runs, see `docs/TEST_PLAN.md`.
 - The core never sees the owner key K. It only receives the owner tag K' through an `OwnerTagProvider`.
 
 ## Working rules
