@@ -1,4 +1,6 @@
-"""S01 (was T14) Round trip. A file goes to the three clouds, comes back, and the hash must match."""
+"""S01 (was T14) Round trip.
+
+A file goes to the three clouds, comes back, and the hash must match."""
 
 from experiments.harness import RunContext, mbps, payload, sha256
 

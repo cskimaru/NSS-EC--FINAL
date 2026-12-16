@@ -1,4 +1,6 @@
-"""R03 (was T03) Pipeline overhead. Time of the CPU stages, the upload to the clouds, and the download."""
+"""R03 (was T03) Pipeline overhead.
+
+Time of the CPU stages, the upload to the clouds, and the download."""
 
 import time
 

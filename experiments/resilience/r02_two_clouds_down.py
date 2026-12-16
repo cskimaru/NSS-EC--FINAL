@@ -1,4 +1,6 @@
-"""R02 (was T07) Cascading failure. With two clouds down a read must fail loudly, never return bad data."""
+"""R02 (was T07) Cascading failure.
+
+With two clouds down a read must fail loudly, never return bad data."""
 
 from experiments.harness import RunContext, payload
 

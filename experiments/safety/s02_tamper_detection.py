@@ -1,4 +1,4 @@
-"""S02 (was T15) Tamper detection. One byte is changed in a stored object at a cloud, then the file is read.
+"""S02 (was T15) Tamper detection. One byte of a stored object is changed, then the file is read.
 
 Every object is attacked at three places (nonce, middle of ciphertext, tag). A read must never
 return the wrong data. Shards 6 to 8 are reached by reading with cloud 0 excluded.

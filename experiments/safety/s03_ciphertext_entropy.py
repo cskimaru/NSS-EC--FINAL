@@ -1,4 +1,6 @@
-"""S03 (was T05) Entropy. Stored shards must look like random noise although the file is highly regular."""
+"""S03 (was T05) Entropy.
+
+Stored shards must look like random noise although the file is highly regular."""
 
 import math
 from collections import Counter

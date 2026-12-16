@@ -1,4 +1,6 @@
-"""R04 (was T12) Parallel against sequential upload of the 12 objects. The order of the two is alternated."""
+"""R04 (was T12) Parallel against sequential upload of the 12 objects.
+
+The order of the two is alternated."""
 
 import time
 

@@ -1,4 +1,6 @@
-"""R01 (was T06) Recovery with one cloud down. Each cloud is left out in turn and the file must still read."""
+"""R01 (was T06) Recovery with one cloud down.
+
+Each cloud is left out in turn and the file must still read."""
 
 from experiments.harness import RunContext, mbps, payload, sha256
 

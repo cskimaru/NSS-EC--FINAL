@@ -1,4 +1,6 @@
-"""R05 (was T16) Concurrent clients. N clients upload at the same time, aggregate throughput is measured."""
+"""R05 (was T16) Concurrent clients.
+
+N clients upload at the same time, aggregate throughput is measured."""
 
 import time
 from concurrent.futures import ThreadPoolExecutor
