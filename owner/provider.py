@@ -7,6 +7,7 @@ SoftwareOwnerKey K lives in process memory. For unit tests only. It is NOT an HS
 
 import secrets
 import threading
+from typing import Any
 
 from core.constants import KEY_LEN
 from core.kdf import hmac_sha256
@@ -41,7 +42,8 @@ class Pkcs11OwnerKey:
         self._token = self._lib.get_token(token_label=token_label)
         self._session = self._token.open(user_pin=pin)
         self._lock = threading.Lock()  # PKCS#11 sessions are not thread safe
-        self._key = self._session.get_key(
+        # The token returns a secret key object that supports sign, typed loosely by the library.
+        self._key: Any = self._session.get_key(
             object_class=ObjectClass.SECRET_KEY, key_type=KeyType.GENERIC_SECRET, label=key_label
         )
 

@@ -17,7 +17,9 @@ try:
     from owner.ceremony import import_key
     from owner.provider import Pkcs11OwnerKey, SoftwareOwnerKey
 except ImportError:  # python-pkcs11 is optional, the test is then skipped
-    pkcs11 = None
+    HAVE_PKCS11 = False
+else:
+    HAVE_PKCS11 = True
 
 LIB, TOKEN, PIN = (
     os.environ.get("NSS_PKCS11_LIB"),
@@ -26,7 +28,7 @@ LIB, TOKEN, PIN = (
 )
 
 
-@unittest.skipUnless(pkcs11 and LIB and TOKEN and PIN, "SoftHSM2 environment not set")
+@unittest.skipUnless(HAVE_PKCS11 and LIB and TOKEN and PIN, "SoftHSM2 environment not set")
 class SoftHsm(unittest.TestCase):
     def test_token_tag_equals_software_tag_and_key_is_not_extractable(self):
         assert LIB and TOKEN and PIN
