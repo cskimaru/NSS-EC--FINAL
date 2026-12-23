@@ -62,3 +62,12 @@ def test_break_even_is_where_the_two_costs_meet():
     nss = models.cost_per_file("nss", int(s), PRICES, names, 12, 1)["total"]
     cop = models.cost_per_file("copies3", int(s), PRICES, names, 12, 1)["total"]
     assert nss == pytest.approx(cop, rel=1e-3)
+
+
+def test_reads_are_served_from_the_cheapest_egress_clouds_for_every_scheme():
+    prices = {k: dict(v) for k, v in PRICES.items()}
+    prices["egress_per_gb"] = {"a": 0.12, "b": 0.087, "c": 0.114}
+    names = ["a", "b", "c"]
+    assert models.cost_per_file("copies3", 1 << 20, prices, names, 12, 1)["read_from"] == ["b"]
+    assert models.cost_per_file("nss", 1 << 20, prices, names, 12, 1)["read_from"] == ["b", "c"]
+    assert models.cost_per_file("plain", 1 << 20, prices, names, 12, 1)["read_from"] == ["b"]

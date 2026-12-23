@@ -4,9 +4,10 @@ config/prices.json is filled by the owner from the providers' price pages. Nothi
 built-in price. Without it the run is not recorded as a result. The cost of one file is
 C_X(S) = T * p_s * B_X + n_put * c_put + T * r * (n_get * c_get + E_X * p_e), per scheme X.
 The stored bytes B_X come from a real upload (checked against the model), the counts from the
-objects written and read. Reported per file size: cost of one plain copy, three full copies and
-NSS-EC, the NSS-EC to three-copies ratio, the break-even file size, and a +-50% sensitivity on each
-price in turn.
+objects written and read. Every scheme is read from the cloud or clouds with the lowest egress
+price (the choice is recorded as read_from), plain is stored where it is cheapest. Reported per
+file size: cost of one plain copy, three full copies and NSS-EC, the NSS-EC to three-copies
+ratio, the break-even file size, and a +-50% sensitivity on each price in turn.
 """
 
 import json

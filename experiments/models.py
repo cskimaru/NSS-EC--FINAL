@@ -116,36 +116,56 @@ def cost_per_file(
 
     prices holds storage_per_gb_month, egress_per_gb, put_per_1000 and get_per_1000, each a dict
     by provider name. Schemes are plain (one cloud), copies3 (a full copy at each cloud) and nss.
-    Reads of copies3 use the last cloud, reads of nss use clouds 0 and 1 (3 shards, a share each).
+    Every scheme is read from the cloud or clouds with the lowest egress price, so no scheme is
+    charged for a read set that another scheme could have avoided. plain is stored at whichever
+    single cloud gives the lowest total. A read of nss takes 3 shards and a share from each of the
+    two cheapest clouds (6 shards and 2 shares), 4 GET requests per cloud.
     """
 
     def p(key: str, i: int) -> float:
         return float(prices[key][names[i]])
 
-    stored: list[float]
-    puts: list[float]
-    gets: list[float]
-    egress: list[float]
+    def total(
+        stored: list[float], puts: list[float], gets: list[float], egress: list[float]
+    ) -> dict:
+        storage = sum(stored[i] / GIB * p("storage_per_gb_month", i) * months for i in range(3))
+        put = sum(puts[i] / 1000 * p("put_per_1000", i) for i in range(3))
+        get = sum(
+            gets[i] / 1000 * p("get_per_1000", i) * months * reads_per_month for i in range(3)
+        )
+        out = sum(
+            egress[i] / GIB * p("egress_per_gb", i) * months * reads_per_month for i in range(3)
+        )
+        return {
+            "storage": storage,
+            "requests": put + get,
+            "egress": out,
+            "total": storage + put + get + out,
+            "stored_bytes": sum(stored),
+        }
+
+    cheapest = sorted(range(3), key=lambda i: p("egress_per_gb", i))
     if scheme == "plain":
-        stored, puts, gets, egress = [size, 0, 0], [1, 0, 0], [1, 0, 0], [size, 0, 0]
-    elif scheme == "copies3":
-        stored, puts, gets, egress = [size] * 3, [1] * 3, [0, 0, 1], [0, 0, size]
-    elif scheme == "nss":
+        best: dict | None = None
+        for c in range(3):
+            one = lambda v, c=c: [v if i == c else 0.0 for i in range(3)]  # noqa: E731
+            cost = total(one(size), one(1), one(1), one(size))
+            if best is None or cost["total"] < best["total"]:
+                best = cost | {"read_from": [names[c]]}
+        assert best is not None
+        return best
+    if scheme == "copies3":
+        r = cheapest[0]
+        gets = [1.0 if i == r else 0.0 for i in range(3)]
+        egress = [float(size) if i == r else 0.0 for i in range(3)]
+        return total([size] * 3, [1] * 3, gets, egress) | {"read_from": [names[r]]}
+    if scheme == "nss":
         per = 3 * nss_shard_bytes(size) + share_bytes
-        stored, puts, gets, egress = [per] * 3, [4] * 3, [4, 4, 0], [per, per, 0]
-    else:
-        raise ValueError(scheme)
-    storage = sum(stored[i] / GIB * p("storage_per_gb_month", i) * months for i in range(3))
-    put = sum(puts[i] / 1000 * p("put_per_1000", i) for i in range(3))
-    get = sum(gets[i] / 1000 * p("get_per_1000", i) * months * reads_per_month for i in range(3))
-    out = sum(egress[i] / GIB * p("egress_per_gb", i) * months * reads_per_month for i in range(3))
-    return {
-        "storage": storage,
-        "requests": put + get,
-        "egress": out,
-        "total": storage + put + get + out,
-        "stored_bytes": sum(stored),
-    }
+        two = cheapest[:2]
+        gets = [4.0 if i in two else 0.0 for i in range(3)]
+        egress = [per if i in two else 0.0 for i in range(3)]
+        return total([per] * 3, [4] * 3, gets, egress) | {"read_from": [names[i] for i in two]}
+    raise ValueError(scheme)
 
 
 def break_even_size(
