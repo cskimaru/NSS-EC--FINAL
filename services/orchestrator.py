@@ -6,6 +6,7 @@ download: connector.health -> placement.read_set -> connector.get -> sharing.rec
          -> key.derive (HSM) -> encryption.open -> erasure.decode -> integrity.verify
 """
 
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 from core import layout
@@ -18,9 +19,16 @@ from .bus import Service, ServiceError
 class Orchestrator:
     def __init__(self, bus):
         self.bus = bus
+        # When a list, every service call appends (service, route, milliseconds). Used by R03.
+        self.trace: list[tuple[str, str, float]] | None = None
 
     def _call(self, svc, route, meta=None, payload=b""):
-        return self.bus.call(svc, route, meta, payload)
+        t0 = time.perf_counter_ns()
+        try:
+            return self.bus.call(svc, route, meta, payload)
+        finally:
+            if self.trace is not None:
+                self.trace.append((svc, route, (time.perf_counter_ns() - t0) / 1e6))
 
     def prepare(self, file_id: str, data: bytes) -> list[tuple[dict, bytes]]:
         """Run every CPU stage and return the 12 (object, blob) pairs that go to the clouds."""

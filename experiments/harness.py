@@ -13,6 +13,7 @@ import json
 import math
 import os
 import platform
+import random
 import socket
 import subprocess
 import time
@@ -26,9 +27,13 @@ from typing import Any, Protocol
 from core.constants import NONCE_LEN, NUM_CSP, RS_K, RS_N, SHARDS_PER_CSP, TAG_LEN
 from services.orchestrator import Orchestrator
 
+from . import stats
+
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
 MB = 1024 * 1024
+KIB = 1 / 1024  # one KiB expressed in MiB
+LADDER_MB = [1 * KIB, 64 * KIB, 1, 16, 128]  # 1 KiB, 64 KiB, 1 MiB, 16 MiB, 128 MiB
 
 
 class InvalidRun(Exception):  # noqa: N818
@@ -187,6 +192,18 @@ class Rig:
         data = self.orch.download(file_id, available)
         return data, (time.perf_counter() - t0) * 1000
 
+    def drop(self, file_id: str) -> None:
+        """Remove one file now, from every cloud, so large runs never pile up on the buckets."""
+        try:
+            self.orch.delete(file_id)
+        except Exception:
+            pass
+        for csp in range(NUM_CSP):
+            for name, _ in self.view.listing(csp, f"{file_id}/"):
+                self.view.delete(csp, name)
+        if file_id in self.created:
+            self.created.remove(file_id)
+
     def drop_all(self) -> list[str]:
         """Remove every object this run created. Returns the names that could not be removed."""
         left = []
@@ -201,6 +218,22 @@ class Rig:
                 left += [n for n, _ in self.view.listing(csp, f"{fid}/")]
         self.created = []
         return left
+
+
+def size_label(size_mb: float) -> str:
+    n = round(size_mb * MB)
+    if n >= MB and n % MB == 0:
+        return f"{n // MB}MiB"
+    if n >= 1024 and n % 1024 == 0:
+        return f"{n // 1024}KiB"
+    return f"{n}B"
+
+
+def repeat(n: int, warmup: int, fn: Callable[[], Any]) -> list[Any]:
+    """Run fn warmup times and discard, then n times and keep the results."""
+    for _ in range(warmup):
+        fn()
+    return [fn() for _ in range(n)]
 
 
 def sha256(data: bytes) -> str:
@@ -235,15 +268,65 @@ class RunContext:
     evidence: list[dict] = field(default_factory=list)
     summary: dict = field(default_factory=dict)
     notes: list[str] = field(default_factory=list)
+    rng: random.Random = field(default_factory=random.Random)
 
     def row(self, **values: Any) -> None:
         self.rows.append(values)
 
-    def put(self, file_id: str, data: bytes, parallel: bool = True) -> dict:
-        """Upload through the rig and keep the per-cloud evidence with the run."""
+    def stat(self, name: str, values: list[float], unit: str = "") -> None:
+        """Store median, 95% interval, IQR, p95 and p99 (when supported) of a measured series."""
+        self.summary[name] = stats.summarize(values, unit)
+
+    def put(self, file_id: str, data: bytes, parallel: bool = True, detail: bool = False) -> dict:
+        """Upload through the rig and keep the per-cloud evidence with the run.
+
+        The object-by-object listing is kept only when detail is True, to keep result files small.
+        """
         ev = self.rig.put(file_id, data, parallel)
-        self.evidence.append({"file_id": file_id, "data_bytes": len(data), "clouds": ev["clouds"]})
+        clouds = ev["clouds"]
+        if not detail:
+            clouds = [{k: v for k, v in c.items() if k != "objects_detail"} for c in clouds]
+        self.evidence.append({"file_id": file_id, "data_bytes": len(data), "clouds": clouds})
         return ev
+
+
+def library_versions() -> dict:
+    from importlib import metadata
+
+    out = {}
+    for name in ("cryptography", "zfec", "boto3", "python-pkcs11", "pycryptodome"):
+        try:
+            out[name] = metadata.version(name)
+        except metadata.PackageNotFoundError:
+            pass
+    return out
+
+
+def machine_state() -> dict:
+    """CPU model, governor, memory, clock resolution. Read from /proc and /sys when present."""
+
+    def read(path: str) -> str:
+        try:
+            return Path(path).read_text().strip()
+        except OSError:
+            return "unavailable"
+
+    cpu = next(
+        (
+            ln.split(":", 1)[1].strip()
+            for ln in read("/proc/cpuinfo").splitlines()
+            if "model name" in ln
+        ),
+        "unavailable",
+    )
+    mem = next((ln for ln in read("/proc/meminfo").splitlines() if ln.startswith("MemTotal")), "")
+    return {
+        "cpu_model": cpu,
+        "cpu_governor": read("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor"),
+        "memory": mem.replace("MemTotal:", "").strip(),
+        "kernel": platform.release(),
+        "clock_perf_counter_resolution_s": time.get_clock_info("perf_counter").resolution,
+    }
 
 
 def next_run_number(out_dir: Path) -> int:
@@ -259,9 +342,11 @@ def execute(
     rig: Rig,
     params: dict,
     out_root: Path | None = None,
+    plan_name: str = "custom",
 ) -> tuple[str, dict, Path]:
     """Run one experiment, always save a result file, and return (status, record, path)."""
     ctx = RunContext(exp_id, title, goal, rig, params)
+    ctx.rng = random.Random(params.get("seed", 20261223))
     started = datetime.now(UTC)
     t0 = time.perf_counter()
     status, reason = "VALID", ""
@@ -296,6 +381,8 @@ def execute(
         "git": git,
         "backend": rig.backend,
         "clouds": rig.view.names,
+        "plan": plan_name,
+        "plan_sha256": hashlib.sha256(json.dumps(params, sort_keys=True).encode()).hexdigest(),
         "parameters": params,
         "summary": ctx.summary,
         "notes": ctx.notes,
@@ -308,6 +395,8 @@ def execute(
             "platform": platform.platform(),
             "python": platform.python_version(),
             "cpus": os.cpu_count(),
+            "libraries": library_versions(),
+            "machine": machine_state(),
         },
     }
     path = out_dir / f"run_{number:02d}.json"
@@ -345,4 +434,8 @@ __all__ = [
 
 def payload(size_mb: float) -> bytes:
     """Random, incompressible bytes of the requested size."""
-    return os.urandom(int(size_mb * MB))
+    return os.urandom(round(size_mb * MB))
+
+
+def payload_bytes(n: int) -> bytes:
+    return os.urandom(n)

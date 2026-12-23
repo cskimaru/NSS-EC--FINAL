@@ -1,50 +1,55 @@
-"""R01 (was T06) Recovery with one cloud down.
+"""R01 (was T06) Read with one cloud unavailable.
 
-Each cloud is left out in turn and the file must still read."""
+The unavailable cloud is excluded by the client before the read (fail-fast). A cloud that hangs
+(fail-slow, timeouts) is a network condition and belongs to the netem experiment. Each cell is
+a paired design: the baseline read (all clouds up) and the degraded read of the same file are
+taken in random order, 50 pairs per cell in the thesis plan. Reported: median read time with a
+95% interval for both, and the ratio of medians (degraded over baseline) with a bootstrap
+interval, plus the count of reads whose SHA-256 differs.
+"""
 
-from experiments.harness import RunContext, mbps, payload, sha256
+from experiments.harness import LADDER_MB, RunContext, payload, sha256, size_label
+from experiments.stats import proportion, ratio_of_medians, summarize
 
 ID = "R01_one_cloud_down"
 TITLE = "Read with one cloud unavailable"
 GOAL = "resilience"
-DEFAULTS = {"sizes_mb": [1, 10, 100], "reps": 3}
+PLANS = {
+    "pilot": {"sizes_mb": [1], "reps": 3, "warmup": 1},
+    "thesis": {"sizes_mb": LADDER_MB[:4], "reps": 50, "warmup": 5},
+}
+DEFAULTS = PLANS["pilot"]
 
 
 def run(ctx: RunContext) -> None:
-    ok = total = 0
+    bad = total = 0
     for size in ctx.params["sizes_mb"]:
-        for rep in range(ctx.params["reps"]):
-            data = payload(size)
-            fid = ctx.rig.new_id("t06")
-            ctx.put(fid, data)
-            _, base_ms = ctx.rig.get(fid)
-            ctx.row(
-                size_mb=size,
-                rep=rep,
-                cloud_down="none",
-                read_ms=round(base_ms, 1),
-                read_mb_s=round(mbps(len(data), base_ms), 2),
-                hash_match=True,
-            )
-            for down in range(3):
-                back, ms = ctx.rig.get(fid, [c for c in range(3) if c != down])
-                match = sha256(back) == sha256(data)
-                ok, total = ok + match, total + 1
-                ctx.row(
-                    size_mb=size,
-                    rep=rep,
-                    cloud_down=ctx.rig.view.names[down],
-                    read_ms=round(ms, 1),
-                    read_mb_s=round(mbps(len(data), ms), 2),
-                    hash_match=match,
-                )
-    base = [r["read_ms"] for r in ctx.rows if r["cloud_down"] == "none"]
-    degraded = [r["read_ms"] for r in ctx.rows if r["cloud_down"] != "none"]
-    mb, md = sum(base) / len(base), sum(degraded) / len(degraded)
-    ctx.summary = {
-        "reads_with_one_cloud_down": total,
-        "hash_matches": ok,
-        "mean_read_ms_all_clouds_up": round(mb, 1),
-        "mean_read_ms_one_cloud_down": round(md, 1),
-        "latency_change_percent": round((md - mb) / mb * 100, 1),
-    }
+        label = size_label(size)
+        data = payload(size)
+        fid = ctx.rig.new_id("r01")
+        ctx.put(fid, data)
+        for down in range(3):
+            up = [c for c in range(3) if c != down]
+            base: list[float] = []
+            deg: list[float] = []
+
+            def pair(measured: bool, fid=fid, data=data, up=up, base=base, deg=deg) -> None:
+                nonlocal bad, total
+                order = ctx.rng.sample(["base", "degraded"], 2)
+                for which in order:
+                    back, ms = ctx.rig.get(fid, None if which == "base" else up)
+                    if measured:
+                        total += 1
+                        bad += sha256(back) != sha256(data)
+                        (base if which == "base" else deg).append(ms)
+
+            for _ in range(ctx.params["warmup"]):
+                pair(False)
+            for _ in range(ctx.params["reps"]):
+                pair(True)
+            name = ctx.rig.view.names[down]
+            ctx.summary[f"read_ms_all_up[{name}_pair][{label}]"] = summarize(base, "ms")
+            ctx.summary[f"read_ms_{name}_down[{label}]"] = summarize(deg, "ms")
+            ctx.summary[f"ratio_down_over_up[{name}][{label}]"] = ratio_of_medians(deg, base)
+        ctx.rig.drop(fid)
+    ctx.summary["reads_with_sha256_mismatch"] = proportion(bad, total)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs every experiment once with thesis sizes, unattended. Safe to leave overnight.
+# Runs every experiment once with the thesis plan (PLAN=pilot for the small plan), unattended. Safe to leave overnight.
 #   systemd-inhibit --what=idle:sleep:handle-lid-switch scripts/run_overnight.sh
 # Starts the services itself, runs each experiment even if an earlier one failed, writes
 # results/<id>/run_NN.json and results/SUMMARY.md, checks the buckets are clean, stops the services.
@@ -23,28 +23,18 @@ python -m experiments check || { echo "clouds not reachable"; exit 1; }
 
 run() { echo; echo "=== $(date -Is) $*"; python -m experiments run "$@" || echo "experiment exited with an error: $1"; }
 
-# Sovereignty and safety
-run V01_placement      --sizes-mb 1,10,100 --reps 5
-run V02_collusion      --sizes-mb 1,10 --reps 5
-run V03_end_to_end     --sizes-mb 1,10,100 --reps 3
-run S01_roundtrip      --sizes-mb 1,10,100 --reps 10
-run S02_tamper_detection --sizes-mb 1 --reps 10
-run S03_ciphertext_entropy --sizes-mb 1,10,100 --reps 5
-run S04_erasure_recovery --sizes-mb 1,10 --reps 5
-# Cost
-run C01_storage_overhead --sizes-mb 1,10,100 --reps 10
-run C02_scheme_comparison --sizes-mb 1,10,100 --reps 5
+# Thesis plan of every experiment, in the order of docs/PREREGISTRATION.md.
+for id in V01_placement V02_collusion V03_end_to_end S01_roundtrip S02_tamper_detection \
+          S03_ciphertext_entropy S04_erasure_recovery C01_storage_overhead C02_scheme_comparison \
+          R01_one_cloud_down R02_two_clouds_down R03_stage_timing R04_parallel_transfer \
+          R05_concurrent_clients; do
+  run "$id" --plan "${PLAN:-thesis}"
+done
 if [ -f config/prices.json ]; then
-  run C03_monthly_cost --sizes-mb 100 --reps 1
+  run C03_monthly_cost --plan "${PLAN:-thesis}"
 else
   echo "C03_monthly_cost skipped: config/prices.json is missing, the owner supplies prices"
 fi
-# Resilience
-run R01_one_cloud_down --sizes-mb 1,10,100 --reps 10
-run R02_two_clouds_down --sizes-mb 1,10,100 --reps 10
-run R03_stage_timing   --sizes-mb 1,10,100 --reps 10
-run R04_parallel_transfer --sizes-mb 1,10,100 --reps 10
-run R05_concurrent_clients --sizes-mb 10 --reps 5 --clients 1,2,4,8
 
 python -m experiments summary
 echo; echo "buckets after the run, should equal the start:"

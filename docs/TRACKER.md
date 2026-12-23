@@ -2,7 +2,7 @@
 
 The living record of what is done, what is next and what changed. It is updated in the same commit as every change, and a copy is kept in the claude.ai Project at `nss-ec-final/TRACKER.md`.
 
-Last update: 2026-12-16, branch `standards-and-skills`.
+Last update: 2026-12-23, branch `standards-and-skills`.
 
 ## Rule for every experiment
 An experiment counts only if real bytes reached all three clouds. After each upload the harness lists every bucket and checks that each cloud holds 3 shards of the exact expected size and 1 share. If not, the run is saved with status `INVALID` and its numbers are never quoted. Every result file carries the per-cloud object names and bytes as evidence. Test objects are deleted at the end of the run and anything left behind is written into the file.
@@ -14,21 +14,21 @@ Status values. `ported` means written and checked against in-memory clouds only.
 
 | Id | Old test | Goal | Folder | Status | Notes |
 |---|---|---|---|---|---|
-| S01_roundtrip | T14 | Safety | experiments/safety | ported | upload, download, hash match, MB/s, bytes per cloud |
-| S02_tamper_detection | T03 tamper, T15 | Safety | experiments/safety | ported | 9 shards x 3 positions plus 3 shares per file, detection rate |
-| S03_ciphertext_entropy | T05 entropy | Safety | experiments/safety | ported | structured plaintext so plaintext and shard entropy differ |
-| S04_erasure_recovery | T04 | Safety | experiments/safety | ported | 84 combinations of 6, 126 of 5, seven cloud outage sets |
-| V01_placement | T01 key placement | Sovereignty | experiments/sovereignty | ported | the old test sent nothing to the clouds, this one fails if it does not |
-| V02_collusion | T02, T05 adversary | Sovereignty | experiments/sovereignty | ported | one, two, three colluding clouds without K'. T05 adversary is merged here |
-| V03_end_to_end | new | Sovereignty | experiments/sovereignty | ported | no plain hash stored, one cloud down reads, two down fails safely, bytes by jurisdiction. Destroying K is not run on the real token |
-| C01_storage_overhead | T10 | Cost | experiments/cost | ported | overhead ratio against 1.5 |
-| C02_scheme_comparison | T11 | Cost | experiments/cost | ported | plain, AES-GCM, RS only, three copies, NSS-EC, all written to the clouds |
-| C03_monthly_cost | new | Cost | experiments/cost | ported, needs prices | needs `config/prices.json` from the owner, otherwise INVALID |
-| R01_one_cloud_down | T06 | Resilience | experiments/resilience | ported | each cloud left out in turn |
-| R02_two_clouds_down | T07 | Resilience | experiments/resilience | ported | two or three clouds out, must refuse, never wrong data |
-| R03_stage_timing | T03 overhead, T01 parallel encode | Resilience | experiments/resilience | ported | prepare, store, download times |
-| R04_parallel_transfer | T12 | Resilience | experiments/resilience | ported | parallel against sequential, order alternated |
-| R05_concurrent_clients | T16 | Resilience | experiments/resilience | ported | 1, 2, 4, 8 clients |
+| S01_roundtrip | T14 | Safety | experiments/safety | reworked to the thesis design, not yet run | 5 sizes from 1 KiB to 128 MiB, 50 runs each, mismatches with exact bound, goodput median and interval |
+| S02_tamper_detection | T03 tamper, T15 | Safety | experiments/safety | reworked to the thesis design, not yet run | nonce, ciphertext and tag strata for each shard, shares, swaps and cross-file moves, time to detection |
+| S03_ciphertext_entropy | T05 entropy | Safety | experiments/safety | reworked to the thesis design, not yet run | zeros, repeated text and random plaintext, entropy gap, chi-square, SP 800-22 tests 2.1 and 2.3 |
+| S04_erasure_recovery | T04 | Safety | experiments/safety | reworked to the thesis design, not yet run | all 512 subsets, 130 expected to decode, decode time by missing data shards, 8 outage sets |
+| V01_placement | T01 key placement | Sovereignty | experiments/sovereignty | reworked to the thesis design, not yet run | 2^10 to 2^27 bytes, f_max and Herfindahl index. The old test sent nothing to the clouds, this one is void if it does not |
+| V02_collusion | T02, T05 adversary | Sovereignty | experiments/sovereignty | reworked to the thesis design, not yet run | 10,000 key guesses per coalition size, Hamming distance against Binomial(256, 1/2), shard opens, bound q/2^256 |
+| V03_end_to_end | new | Sovereignty | experiments/sovereignty | reworked to the thesis design, not yet run | window and hash scan, metadata names, bytes by data location and company country, one and two clouds excluded |
+| C01_storage_overhead | T10 | Cost | experiments/cost | reworked to the thesis design, not yet run | measured against the model 9(ceil(S/6)+28) plus shares, 2^10 to 2^27 |
+| C02_scheme_comparison | T11 | Cost | experiments/cost | reworked to the thesis design, not yet run | five schemes in random order, outages survived, clouds needed to collude, median times with interval |
+| C03_monthly_cost | new | Cost | experiments/cost | reworked, needs prices, not yet run | cost of one file from supplied prices, break-even size, ±50% sensitivity. Needs `config/prices.json` |
+| R01_one_cloud_down | T06 | Resilience | experiments/resilience | reworked to the thesis design, not yet run | paired reads in random order, ratio of medians with bootstrap interval |
+| R02_two_clouds_down | T07 | Resilience | experiments/resilience | reworked to the thesis design, not yet run | plaintext bytes returned and time until the error |
+| R03_stage_timing | T03 overhead, T01 parallel encode | Resilience | experiments/resilience | reworked to the thesis design, not yet run | per-stage times from the orchestrator trace, five sizes |
+| R04_parallel_transfer | T12 | Resilience | experiments/resilience | reworked to the thesis design, not yet run | paired randomised blocks, speedup with bootstrap interval |
+| R05_concurrent_clients | T16 | Resilience | experiments/resilience | reworked to the thesis design, not yet run | 1 to 32 clients, 3 sessions, at least 300 requests per level |
 | T09 | T09 provider replacement | Sovereignty | not yet | blocked | needs a fourth bucket on Silo S3, owner to create `nss-azure-new` |
 | T13 | T13 TCP RTO | Resilience | not yet | blocked | needs `tc netem` with sudo on the workstation, and a decision on the transport since the new design talks plain S3 |
 | T08 | T08 rekeying | none | dropped | dropped | the design has no key rotation, K' and crypto-shredding replace it |
@@ -46,14 +46,19 @@ Pass or fail checks that run without the clouds are in `tests/` and are listed i
 | 2026-12-16 | Headline measures per experiment: Hamming distance of real against adversary-derived shard keys (V02), upper 95% bound on miss rate when zero misses (S02, S04, V02), read latency change with one cloud down (R01) | each experiment reports a quantity the thesis can argue from |
 | 2026-12-16 | `scripts/run_overnight.sh` and `python -m experiments summary` | one unattended run of every experiment, then `results/SUMMARY.md` |
 | 2026-12-16 | `config/prices.example.json` with empty values | no price is built in, the owner enters them |
+| 2026-12-23 | `experiments/stats.py` with order-statistic intervals, bootstrap, Clopper-Pearson, chi-square, entropy and SP 800-22 tests 2.1 and 2.3 | every figure carries an interval or a bound |
+| 2026-12-23 | `PLANS` with `pilot` and `thesis` in every experiment, `--plan`, `python -m experiments plan --write` | the thesis run is fixed in `docs/PREREGISTRATION.md` before it starts |
+| 2026-12-23 | `experiments/models.py` and `python -m experiments model` | availability, cost, break-even, key-custody loss and concentration from stated inputs |
+| 2026-12-23 | `Orchestrator.trace` (timing only) | per-stage times for R03 |
+| 2026-12-23 | `docs/EXPERIMENT_DESIGN.md` | the design in one place, with what the runs cannot show |
 
 ## Decisions
 - Cloud outages in S04, R01, R02 and V03 are modelled by reading with a cloud excluded. The clouds themselves are not switched off.
-- Sizes and repetitions are set on the command line. The defaults are small. The thesis runs use the owner's chosen sizes and are recorded in each file.
+- Sizes and repetitions come from the plan, `pilot` by default and `thesis` for the reported run. The plan, its SHA-256 and the seed are recorded in each file.
 - Money is computed only from measured bytes and request counts times the owner's prices.
 
 ## Next actions for the owner
-0. Overnight: `nohup systemd-inhibit --what=idle:sleep scripts/run_overnight.sh > /dev/null 2>&1 &`, then read `results/SUMMARY.md` and `logs/`.
+0. First test: pull the branch, start the services, `python -m experiments check`, then `python -m experiments run V01_placement --plan pilot`. Thesis run: `python -m experiments plan --write`, commit and tag it, then `nohup systemd-inhibit --what=idle:sleep scripts/run_overnight.sh > /dev/null 2>&1 &` and read `results/SUMMARY.md`.
 1. Pull the branch on the workstation, start the services, run `python -m experiments check`.
 2. Run one experiment first, `python -m experiments run V01_placement`, and read the per-cloud bytes in the result file.
 3. Copy `config/prices.example.json` to `config/prices.json` and fill every value from the provider price pages.

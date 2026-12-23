@@ -1,56 +1,81 @@
-"""S04 (was T04) Erasure coding. Any 6 of 9 shards rebuild the data, 5 do not."""
+"""S04 (was T04) Erasure recovery census.
 
+All 2^9 = 512 subsets of shards are tried for each file. The design predicts that exactly the 130
+subsets with at least 6 shards decode and that none of the other 382 do. Decoding uses the first
+six shards of a larger subset. The eight cloud outage sets are also read through the real clouds.
+Decode time is reported against the number of missing data shards (0 to 3) for six-shard subsets.
+"""
+
+import time
 from itertools import combinations
 
 from core import erasure
-from core.constants import RS_K, RS_N
-from experiments.harness import RunContext, payload, sha256
+from core.constants import NUM_CSP, RS_K, RS_N
+from experiments.harness import LADDER_MB, RunContext, payload, sha256, size_label
+from experiments.stats import proportion
 
 ID = "S04_erasure_recovery"
-TITLE = "RS(9,6) recovery from every shard combination"
+TITLE = "RS(9,6) recovery census over every shard subset"
 GOAL = "safety"
-DEFAULTS = {"sizes_mb": [1, 10], "reps": 1}
+PLANS = {
+    "pilot": {"sizes_mb": [LADDER_MB[1]], "files": 2},
+    "thesis": {"sizes_mb": [LADDER_MB[1], 1, 16], "files": 30},
+}
+DEFAULTS = PLANS["pilot"]
 
 
 def run(ctx: RunContext) -> None:
-    ok6 = bad6 = rejected5 = wrong5 = 0
+    decoded = {k: [0, 0] for k in range(RS_N + 1)}  # subset size -> [decoded ok, tried]
+    decode_ms: dict[int, list[float]] = {0: [], 1: [], 2: [], 3: []}
+    outage: dict[str, list[int]] = {}
     for size in ctx.params["sizes_mb"]:
-        for rep in range(ctx.params["reps"]):
+        for _ in range(ctx.params["files"]):
             data = payload(size)
-            fid = ctx.rig.new_id("t04")
-            ev = ctx.put(fid, data)
+            fid = ctx.rig.new_id("s04")
+            ctx.put(fid, data)
             shards, padding = erasure.encode(data)
-            for combo in combinations(range(RS_N), RS_K):
-                same = erasure.decode([shards[i] for i in combo], list(combo), padding) == data
-                ok6, bad6 = ok6 + same, bad6 + (not same)
-            for combo in combinations(range(RS_N), RS_K - 1):
+            for k in range(RS_N + 1):
+                for combo in combinations(range(RS_N), k):
+                    t0 = time.perf_counter_ns()
+                    try:
+                        ok = (
+                            erasure.decode([shards[i] for i in combo], list(combo), padding) == data
+                        )
+                    except Exception:
+                        ok = False
+                    ms = (time.perf_counter_ns() - t0) / 1e6
+                    decoded[k][0] += ok
+                    decoded[k][1] += 1
+                    if k == RS_K and ok:
+                        decode_ms[sum(1 for i in range(RS_K) if i not in combo)].append(ms)
+            for down in range(1 << NUM_CSP):
+                gone = [c for c in range(NUM_CSP) if down >> c & 1]
+                up = [c for c in range(NUM_CSP) if c not in gone]
                 try:
-                    out = erasure.decode([shards[i] for i in combo], list(combo), padding)
-                    wrong5 += out == data
+                    back, _ = ctx.rig.get(fid, up)
+                    got = int(sha256(back) == sha256(data))
                 except Exception:
-                    rejected5 += 1
-            for down in ([], [0], [1], [2], [0, 1], [0, 2], [1, 2]):
-                up = [c for c in range(3) if c not in down]
-                try:
-                    back, ms = ctx.rig.get(fid, up)
-                    result, got = "read", sha256(back) == sha256(data)
-                except Exception as exc:
-                    result, got, ms = type(exc).__name__, False, 0.0
-                ctx.row(
-                    size_mb=size,
-                    rep=rep,
-                    clouds_down=down,
-                    outcome=result,
-                    hash_match=got,
-                    read_ms=round(ms, 1),
-                    bytes_on_clouds=ev["bytes_on_clouds"],
-                )
-    ctx.summary = {
-        "six_of_nine_ok": ok6,
-        "six_of_nine_failed": bad6,
-        "five_of_nine_rejected": rejected5,
-        "five_of_nine_returned_data": wrong5,
-        "upper_95pct_bound_on_six_of_nine_failure_rate": round(3 / ok6, 6)
-        if bad6 == 0 and ok6
-        else None,
-    }
+                    got = 0
+                key = "clouds_down=" + (",".join(ctx.rig.view.names[c] for c in gone) or "none")
+                row = outage.setdefault(key, [0, 0])
+                row[0] += got
+                row[1] += 1
+            ctx.rig.drop(fid)
+    for k, (n_ok, n_all) in decoded.items():
+        ctx.summary[f"subsets_with_{k}_shards"] = {
+            "decoded": n_ok,
+            "tried": n_all,
+            "fraction": n_ok / n_all,
+        }
+    predicted = sum(decoded[k][1] for k in range(RS_K, RS_N + 1))
+    ctx.summary["decoded_total"] = sum(decoded[k][0] for k in range(RS_K, RS_N + 1))
+    ctx.summary["decodable_subsets_predicted"] = predicted
+    ctx.summary["decoded_below_6_shards"] = sum(decoded[k][0] for k in range(RS_K))
+    full = decoded[RS_K]
+    ctx.summary["decode_failure_rate_6_shards"] = proportion(full[1] - full[0], full[1])
+    for missing, values in decode_ms.items():
+        if values:
+            ctx.stat(f"decode_ms_{missing}_data_shards_missing", values, "ms")
+    for key, (n_ok, n_all) in sorted(outage.items()):
+        ctx.summary[f"cloud_read[{key}]"] = {"read_correctly": n_ok, "attempts": n_all}
+    ctx.notes.append("sizes: " + ", ".join(size_label(s) for s in ctx.params["sizes_mb"]))

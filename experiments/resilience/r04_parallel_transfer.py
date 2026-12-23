@@ -1,38 +1,58 @@
 """R04 (was T12) Parallel against sequential upload of the 12 objects.
 
-The order of the two is alternated."""
+The same prepared objects are uploaded both ways, in random order within each pair (a paired,
+randomised block). Reported per size: median upload time for each mode with 95% interval and
+the speedup, sequential time over parallel time, as a ratio of medians with a bootstrap interval.
+"""
 
 import time
 
-from experiments.harness import RunContext, mbps, payload
+from experiments.harness import LADDER_MB, RunContext, payload, size_label
+from experiments.stats import ratio_of_medians, summarize
 
 ID = "R04_parallel_transfer"
 TITLE = "Parallel and sequential transfer to the clouds"
 GOAL = "resilience"
-DEFAULTS = {"sizes_mb": [1, 10, 100], "reps": 5}
+PLANS = {
+    "pilot": {"sizes_mb": [1], "reps": 3, "warmup": 1},
+    "thesis": {"sizes_mb": LADDER_MB[1:], "reps": 50, "warmup": 5},
+}
+DEFAULTS = PLANS["pilot"]
 
 
 def run(ctx: RunContext) -> None:
     orch = ctx.rig.orch
     for size in ctx.params["sizes_mb"]:
-        for rep in range(ctx.params["reps"]):
-            data = payload(size)
-            for parallel in (True, False) if rep % 2 == 0 else (False, True):
-                fid = ctx.rig.new_id("t12")
+        label = size_label(size)
+        data = payload(size)
+        par: list[float] = []
+        seq: list[float] = []
+
+        def pair(measured: bool, data=data, par=par, seq=seq) -> None:
+            for parallel in ctx.rng.sample([True, False], 2):
+                fid = ctx.rig.new_id("r04")
                 blobs = orch.prepare(fid, data)
-                t0 = time.perf_counter()
+                t0 = time.perf_counter_ns()
                 orch.store(blobs, parallel=parallel)
-                ms = (time.perf_counter() - t0) * 1000
-                ev = ctx.rig.evidence(fid, len(data))
-                ctx.evidence.append({"file_id": fid, "data_bytes": len(data), "clouds": ev})
-                ctx.row(
-                    size_mb=size,
-                    rep=rep,
-                    mode="parallel" if parallel else "sequential",
-                    store_ms=round(ms, 1),
-                    store_mb_s=round(mbps(len(data), ms), 2),
-                    bytes_on_clouds=sum(c["bytes"] for c in ev),
-                )
-    for mode in ("parallel", "sequential"):
-        rates = [r["store_mb_s"] for r in ctx.rows if r["mode"] == mode]
-        ctx.summary[f"mean_{mode}_mb_s"] = round(sum(rates) / len(rates), 2)
+                ms = (time.perf_counter_ns() - t0) / 1e6
+                if measured:
+                    if not par and not seq:
+                        ctx.evidence.append(
+                            {
+                                "file_id": fid,
+                                "data_bytes": len(data),
+                                "clouds": ctx.rig.evidence(fid, len(data)),
+                            }
+                        )
+                    (par if parallel else seq).append(ms)
+                ctx.rig.drop(fid)
+
+        for _ in range(ctx.params["warmup"]):
+            pair(False)
+        for _ in range(ctx.params["reps"]):
+            pair(True)
+        ctx.summary[f"upload_ms_parallel[{label}]"] = summarize(par, "ms")
+        ctx.summary[f"upload_ms_sequential[{label}]"] = summarize(seq, "ms")
+        ctx.summary[f"speedup_sequential_over_parallel[{label}]"] = ratio_of_medians(
+            seq, par, paired=True
+        )

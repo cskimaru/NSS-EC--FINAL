@@ -1,7 +1,10 @@
-"""C02 (was T11) Baselines. The same file stored four ways on the same clouds.
+"""C02 (was T11) Baselines. The same file stored five ways on the same clouds.
 
-A plain copy at one cloud, AES-GCM at one cloud, RS(9,6) without encryption spread over three
-clouds, three full copies, and NSS-EC. Bytes stored come from listing the buckets.
+Plain copy at one cloud, AES-GCM at one cloud, RS(9,6) without encryption over three clouds,
+three full copies, and NSS-EC. Measured: stored bytes per file byte, requests made, upload and
+download time (median with 95% interval). The order of the schemes is shuffled every round.
+Per scheme the table also gives, from the design, how many cloud outages a read survives and how
+many clouds must collude to read the data.
 """
 
 import os
@@ -11,120 +14,107 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from core import erasure
 from core.constants import NUM_CSP, SHARDS_PER_CSP
-from experiments.harness import RunContext, mbps, payload, sha256
+from experiments.harness import RunContext, payload, repeat, sha256, size_label
+from experiments.stats import summarize
 
 ID = "C02_scheme_comparison"
 TITLE = "NSS-EC against simpler storage schemes"
 GOAL = "cost"
-DEFAULTS = {"sizes_mb": [1, 10, 100], "reps": 3}
+PLANS = {
+    "pilot": {"sizes_mb": [1], "reps": 3, "warmup": 1},
+    "thesis": {"sizes_mb": [64 / 1024, 1, 16], "reps": 50, "warmup": 5},
+}
+DEFAULTS = PLANS["pilot"]
+SCHEMES = ["plain", "aesgcm_one_cloud", "rs_no_encryption", "three_copies", "nss_ec"]
+# (outages survived by a read, clouds that must collude to read the data)
+DESIGN = {
+    "plain": (0, 1),
+    "aesgcm_one_cloud": (0, "1 plus the key"),
+    "rs_no_encryption": (1, "2 (any 6 shards)"),
+    "three_copies": (2, 1),
+    "nss_ec": (1, "2 plus the owner key"),
+}
 
 
-def _stored(view, prefix: str) -> list[int]:
-    return [sum(s for _, s in view.listing(c, prefix)) for c in range(NUM_CSP)]
+def _timed(fn):
+    t0 = time.perf_counter_ns()
+    out = fn()
+    return out, (time.perf_counter_ns() - t0) / 1e6
 
 
-def _scheme(ctx, name, fid, put, get, data, exposed):
+def _one(ctx: RunContext, scheme: str, data: bytes) -> dict:
     view = ctx.rig.view
-    t0 = time.perf_counter()
-    put()
-    up = (time.perf_counter() - t0) * 1000
-    stored = _stored(view, f"{fid}/")
-    if sum(stored) <= 0:
-        raise RuntimeError(f"{name}: nothing reached the clouds")
-    t1 = time.perf_counter()
-    back = get()
-    down = (time.perf_counter() - t1) * 1000
-    ctx.row(
-        scheme=name,
-        size_bytes=len(data),
-        stored_bytes=sum(stored),
-        overhead_ratio=round(sum(stored) / len(data), 4),
-        per_cloud_bytes=stored,
-        upload_ms=round(up, 1),
-        download_ms=round(down, 1),
-        upload_mb_s=round(mbps(len(data), up), 2),
-        hash_match=sha256(back) == sha256(data),
-        one_cloud_can_read_data=exposed,
-    )
-    ctx.evidence.append(
-        {
-            "file_id": fid,
-            "data_bytes": len(data),
-            "clouds": [{"cloud": view.names[c], "bytes": stored[c]} for c in range(NUM_CSP)],
-        }
-    )
+    fid = ctx.rig.new_id("c02")
+    if scheme == "plain":
+        _, up = _timed(lambda: view.write(0, f"{fid}/obj", data))
+        back, down = _timed(lambda: view.read(0, f"{fid}/obj"))
+    elif scheme == "aesgcm_one_cloud":
+        key, nonce = AESGCM.generate_key(256), os.urandom(12)
+        _, up = _timed(
+            lambda: view.write(0, f"{fid}/obj", nonce + AESGCM(key).encrypt(nonce, data, None))
+        )
+        back, down = _timed(
+            lambda: AESGCM(key).decrypt(nonce, view.read(0, f"{fid}/obj")[12:], None)
+        )
+    elif scheme == "rs_no_encryption":
+        shards, padding = erasure.encode(data)
 
+        def put():
+            for i, s in enumerate(shards):
+                view.write(i // SHARDS_PER_CSP, f"{fid}/shard_{i}", s)
 
-def _round(ctx: RunContext, data: bytes) -> None:
-    view = ctx.rig.view
+        _, up = _timed(put)
+        back, down = _timed(
+            lambda: erasure.decode(
+                [view.read(i // SHARDS_PER_CSP, f"{fid}/shard_{i}") for i in range(6)],
+                list(range(6)),
+                padding,
+            )
+        )
+    elif scheme == "three_copies":
 
-    fid = ctx.rig.new_id("t11a")
-    _scheme(
-        ctx,
-        "plain, one cloud",
-        fid,
-        lambda: view.write(0, f"{fid}/obj", data),
-        lambda: view.read(0, f"{fid}/obj"),
-        data,
-        True,
-    )
+        def put3():
+            for c in range(NUM_CSP):
+                view.write(c, f"{fid}/copy", data)
 
-    fid = ctx.rig.new_id("t11b")
-    key, nonce = AESGCM.generate_key(256), os.urandom(12)
-    _scheme(
-        ctx,
-        "AES-GCM, one cloud",
-        fid,
-        lambda: view.write(0, f"{fid}/obj", nonce + AESGCM(key).encrypt(nonce, data, None)),
-        lambda: AESGCM(key).decrypt(nonce, view.read(0, f"{fid}/obj")[12:], None),
-        data,
-        False,
-    )
-
-    fid = ctx.rig.new_id("t11c")
-    shards, padding = erasure.encode(data)
-
-    def put_rs():
-        for i, s in enumerate(shards):
-            view.write(i // SHARDS_PER_CSP, f"{fid}/shard_{i}", s)
-
-    def get_rs():
-        got = [view.read(i // SHARDS_PER_CSP, f"{fid}/shard_{i}") for i in range(6)]
-        return erasure.decode(got, list(range(6)), padding)
-
-    _scheme(ctx, "RS(9,6) no encryption, three clouds", fid, put_rs, get_rs, data, False)
-
-    fid = ctx.rig.new_id("t11d")
-
-    def put_rep():
-        for c in range(NUM_CSP):
-            view.write(c, f"{fid}/copy", data)
-
-    _scheme(ctx, "three full copies", fid, put_rep, lambda: view.read(2, f"{fid}/copy"), data, True)
-
-    fid = ctx.rig.new_id("t11e")
-    ev = ctx.put(fid, data)
-    back, down = ctx.rig.get(fid)
-    ctx.row(
-        scheme="NSS-EC",
-        size_bytes=len(data),
-        stored_bytes=ev["bytes_on_clouds"],
-        overhead_ratio=round(ev["bytes_on_clouds"] / len(data), 4),
-        per_cloud_bytes=[c["bytes"] for c in ev["clouds"]],
-        upload_ms=round(ev["upload_ms"], 1),
-        download_ms=round(down, 1),
-        upload_mb_s=round(mbps(len(data), ev["upload_ms"]), 2),
-        hash_match=sha256(back) == sha256(data),
-        one_cloud_can_read_data=False,
-    )
+        _, up = _timed(put3)
+        back, down = _timed(lambda: view.read(2, f"{fid}/copy"))
+    else:
+        ev = ctx.put(fid, data)
+        up = ev["upload_ms"]
+        back, down = ctx.rig.get(fid)
+    items = [view.listing(c, f"{fid}/") for c in range(NUM_CSP)]
+    stored = sum(s for it in items for _, s in it)
+    objects = sum(len(it) for it in items)
+    if stored <= 0 or sha256(back) != sha256(data):
+        raise RuntimeError(f"{scheme}: nothing stored or read back differs")
+    ctx.rig.drop(fid)
+    return {"up": up, "down": down, "stored": stored, "objects": objects}
 
 
 def run(ctx: RunContext) -> None:
     for size in ctx.params["sizes_mb"]:
-        for _ in range(ctx.params["reps"]):
-            _round(ctx, payload(size))
-    for name in sorted({r["scheme"] for r in ctx.rows}):
-        rows = [r for r in ctx.rows if r["scheme"] == name]
-        ctx.summary[f"{name}: stored bytes per file byte"] = round(
-            sum(r["overhead_ratio"] for r in rows) / len(rows), 4
-        )
+        label = size_label(size)
+        data = payload(size)
+        got: dict[str, list[dict]] = {s: [] for s in SCHEMES}
+
+        def one_round(measured: bool, data=data, got=got) -> None:
+            order = ctx.rng.sample(SCHEMES, len(SCHEMES))
+            for scheme in order:
+                r = _one(ctx, scheme, data)
+                if measured:
+                    got[scheme].append(r)
+
+        repeat(ctx.params["warmup"], 0, lambda: one_round(False))
+        repeat(ctx.params["reps"], 0, lambda: one_round(True))
+        for scheme in SCHEMES:
+            rs = got[scheme]
+            outages, collude = DESIGN[scheme]
+            ctx.summary[f"{scheme}[{label}]"] = {
+                "stored_per_file_byte": rs[0]["stored"] / len(data),
+                "objects_written": rs[0]["objects"],
+                "upload_ms": summarize([r["up"] for r in rs]),
+                "download_ms": summarize([r["down"] for r in rs]),
+                "cloud_outages_a_read_survives": outages,
+                "clouds_that_must_collude_to_read": collude,
+            }

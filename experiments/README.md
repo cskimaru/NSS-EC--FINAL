@@ -5,10 +5,14 @@ Measured runs. Each one writes one JSON file to `results/<id>/run_NN.json` and a
 ```
 python -m experiments list
 python -m experiments check
-python -m experiments run V01_placement
-python -m experiments run S01_roundtrip --sizes-mb 1,10,100 --reps 5
-python -m experiments run all
+python -m experiments run V01_placement --plan pilot
+python -m experiments run all --plan thesis
+python -m experiments plan --write       writes docs/PREREGISTRATION.md
+python -m experiments model --a1 .. --a2 .. --a3 .. --a-owner-key ..
+python -m experiments summary
 ```
+
+Each experiment has a `pilot` plan (small, a first look) and a `thesis` plan (the reported run). The design, the statistics and what the runs cannot show are in `docs/EXPERIMENT_DESIGN.md`.
 
 The services must be running (`scripts/run_services.sh`) and `config/endpoints.json` must exist.
 

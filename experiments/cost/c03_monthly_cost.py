@@ -1,28 +1,39 @@
-"""C03 (was T18) Monthly cost. Measured bytes and request counts times prices the owner supplies.
+"""C03 (was T18) Cost. Measured bytes and request counts times prices the owner supplies.
 
-config/prices.json is written by the owner from the providers' price pages. Nothing here is a
-built-in price. Without the file the run is INVALID. Three schemes are written to the clouds and
-measured: one plain copy, three full copies and NSS-EC.
+config/prices.json is filled by the owner from the providers' price pages. Nothing here is a
+built-in price. Without it the run is not recorded as a result. The cost of one file is
+C_X(S) = T * p_s * B_X + n_put * c_put + T * r * (n_get * c_get + E_X * p_e), per scheme X.
+The stored bytes B_X come from a real upload (checked against the model), the counts from the
+objects written and read. Reported per file size: cost of one plain copy, three full copies and
+NSS-EC, the NSS-EC to three-copies ratio, the break-even file size, and a +-50% sensitivity on each
+price in turn.
 """
 
 import json
 from pathlib import Path
 
-from core.constants import NUM_CSP
-from experiments.harness import InvalidRun, RunContext, payload
+from experiments.harness import InvalidRun, RunContext, payload_bytes, size_label
+from experiments.models import break_even_size, cost_per_file
 
 ID = "C03_monthly_cost"
-TITLE = "Monthly storage cost from measured bytes"
+TITLE = "Cost of one file from measured bytes and supplied prices"
 GOAL = "cost"
-DEFAULTS = {
-    "sizes_mb": [100],
-    "reps": 1,
-    "prices": "config/prices.json",
-    "months": 1,
-    "reads_per_month": 1,
+PLANS = {
+    "pilot": {
+        "exponents": [20, 24],
+        "prices": "config/prices.json",
+        "months": 12,
+        "reads_per_month": 1,
+    },
+    "thesis": {
+        "exponents": [10, 16, 20, 24, 27],
+        "prices": "config/prices.json",
+        "months": 12,
+        "reads_per_month": 1,
+    },
 }
-
-GB = 1024**3
+DEFAULTS = PLANS["pilot"]
+KEYS = ("storage_per_gb_month", "egress_per_gb", "put_per_1000", "get_per_1000")
 
 
 def _prices(path: str) -> dict:
@@ -32,7 +43,7 @@ def _prices(path: str) -> dict:
             f"{path} is missing. Copy config/prices.example.json and fill every value."
         )
     prices = json.loads(p.read_text())
-    for key in ("storage_per_gb_month", "egress_per_gb", "put_per_1000", "get_per_1000"):
+    for key in KEYS:
         block = prices.get(key)
         values = block.values() if isinstance(block, dict) else [block]
         if block is None or any(v is None for v in values):
@@ -40,90 +51,52 @@ def _prices(path: str) -> dict:
     return prices
 
 
-def _per(prices: dict, key: str, name: str) -> float:
-    block = prices[key]
-    return float(block[name] if isinstance(block, dict) else block)
-
-
-def _cost(prices, names, stored, puts, gets, egress):
-    storage = sum(
-        stored[c] / GB * _per(prices, "storage_per_gb_month", names[c]) for c in range(NUM_CSP)
-    )
-    req = sum(
-        puts[c] / 1000 * _per(prices, "put_per_1000", names[c])
-        + gets[c] / 1000 * _per(prices, "get_per_1000", names[c])
-        for c in range(NUM_CSP)
-    )
-    out = sum(egress[c] / GB * _per(prices, "egress_per_gb", names[c]) for c in range(NUM_CSP))
-    return {"storage": storage, "requests": req, "egress": out, "total": storage + req + out}
+def _scaled(prices: dict, key: str, factor: float) -> dict:
+    out = json.loads(json.dumps(prices))
+    out[key] = {k: float(v) * factor for k, v in out[key].items()}
+    return out
 
 
 def run(ctx: RunContext) -> None:
     prices = _prices(ctx.params["prices"])
     names = ctx.rig.view.names
-    reads = ctx.params["reads_per_month"]
-    ctx.summary = {
-        "currency": prices.get("currency", "unspecified"),
-        "prices_file": ctx.params["prices"],
-    }
-    for size in ctx.params["sizes_mb"]:
-        data = payload(size)
-        n = len(data)
-
-        fid = ctx.rig.new_id("t18p")
-        ctx.rig.view.write(0, f"{fid}/obj", data)
-        stored = [len(data), 0, 0]
-        cost = _cost(prices, names, stored, [1, 0, 0], [reads, 0, 0], [reads * n, 0, 0])
+    months, reads = ctx.params["months"], ctx.params["reads_per_month"]
+    ctx.summary["currency"] = prices.get("currency", "unspecified")
+    ctx.summary["months"] = months
+    ctx.summary["reads_per_month"] = reads
+    for exp in ctx.params["exponents"]:
+        n = 1 << exp
+        label = size_label(n / (1 << 20))
+        fid = ctx.rig.new_id("c03")
+        ev = ctx.put(fid, payload_bytes(n))
+        measured_total = ev["bytes_on_clouds"]
+        costs = {
+            s: cost_per_file(s, n, prices, names, months, reads)
+            for s in ("plain", "copies3", "nss")
+        }
+        ratio = costs["nss"]["total"] / costs["copies3"]["total"]
+        sens = {}
+        for key in KEYS:
+            for factor in (0.5, 1.5):
+                scaled = _scaled(prices, key, factor)
+                c = cost_per_file("nss", n, scaled, names, months, reads)["total"]
+                d = cost_per_file("copies3", n, scaled, names, months, reads)["total"]
+                sens[f"{key} x{factor}"] = c / d
+        ctx.summary[f"cost[{label}]"] = {
+            "measured_stored_bytes_nss_ec": measured_total,
+            "model_stored_bytes_nss_ec": costs["nss"]["stored_bytes"],
+            "plain_one_copy": costs["plain"],
+            "three_copies": costs["copies3"],
+            "nss_ec": costs["nss"],
+            "nss_ec_over_three_copies": ratio,
+            "sensitivity_nss_over_three_copies": sens,
+        }
         ctx.row(
-            scheme="plain, one cloud",
-            size_mb=size,
-            stored_bytes=sum(stored),
-            **{k: round(v, 8) for k, v in cost.items()},
+            size=label,
+            nss_ec_total=costs["nss"]["total"],
+            three_copies_total=costs["copies3"]["total"],
         )
-        ctx.evidence.append(
-            {"file_id": fid, "data_bytes": n, "clouds": [{"cloud": names[0], "bytes": n}]}
-        )
-
-        fid = ctx.rig.new_id("t18r")
-        for c in range(NUM_CSP):
-            ctx.rig.view.write(c, f"{fid}/copy", data)
-        cost = _cost(prices, names, [n] * 3, [1] * 3, [0, 0, reads], [0, 0, reads * n])
-        ctx.row(
-            scheme="three full copies",
-            size_mb=size,
-            stored_bytes=3 * n,
-            **{k: round(v, 8) for k, v in cost.items()},
-        )
-        ctx.evidence.append(
-            {
-                "file_id": fid,
-                "data_bytes": n,
-                "clouds": [{"cloud": names[c], "bytes": n} for c in range(NUM_CSP)],
-            }
-        )
-
-        fid = ctx.rig.new_id("t18n")
-        ev = ctx.put(fid, data)
-        stored = [c["bytes"] for c in ev["clouds"]]
-        puts = [c["objects"] for c in ev["clouds"]]
-        gets = [4, 4, 0]  # a read takes 6 shards and 2 shares from two clouds
-        egress = [
-            stored[0],
-            stored[1],
-            0,
-        ]  # clouds 0 and 1 give all they hold: 3 shards and a share
-        for _ in range(reads):
-            ctx.rig.get(fid, [0, 1])
-        cost = _cost(
-            prices, names, stored, puts, [g * reads for g in gets], [e * reads for e in egress]
-        )
-        ctx.row(
-            scheme="NSS-EC",
-            size_mb=size,
-            stored_bytes=sum(stored),
-            **{k: round(v, 8) for k, v in cost.items()},
-        )
-    ctx.notes.append(
-        "NSS-EC read modelled as 6 shards and 2 shares from clouds 0 and 1. "
-        "Egress is every byte held by those two clouds for the file."
+        ctx.rig.drop(fid)
+    ctx.summary["break_even_file_bytes_nss_vs_three_copies"] = break_even_size(
+        prices, names, months, reads
     )
