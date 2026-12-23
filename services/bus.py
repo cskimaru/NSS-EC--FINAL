@@ -30,6 +30,14 @@ def unpack(blob: bytes) -> tuple[dict, bytes]:
     return json.loads(blob[4 : 4 + n]), blob[4 + n :]
 
 
+class _Server(ThreadingHTTPServer):
+    """The default listen queue is 5. Twelve parallel uploads overflow it, the dropped connection
+    attempt is retried by the kernel after 1 second, and 16 or more clients get resets."""
+
+    request_queue_size = 512
+    daemon_threads = True
+
+
 class Service:
     def __init__(self, name: str, routes: dict[str, Handler]):
         self.name, self.routes = name, routes
@@ -64,7 +72,7 @@ class Service:
             def log_message(self, *args):
                 pass
 
-        ThreadingHTTPServer((host, port), H).serve_forever()
+        _Server((host, port), H).serve_forever()
 
 
 class LocalBus:

@@ -2,7 +2,7 @@
 
 The living record of what is done, what is next and what changed. It is updated in the same commit as every change, and a copy is kept in the claude.ai Project at `nss-ec-final/TRACKER.md`.
 
-Last update: 2026-12-23, branch `standards-and-skills`.
+Last update: 2026-12-23 (first pilot run on the clouds, parallel-upload stall fixed), branch `standards-and-skills`.
 
 ## Rule for every experiment
 An experiment counts only if real bytes reached all three clouds. After each upload the harness lists every bucket and checks that each cloud holds 3 shards of the exact expected size and 1 share. If not, the run is saved with status `INVALID` and its numbers are never quoted. Every result file carries the per-cloud object names and bytes as evidence. Test objects are deleted at the end of the run and anything left behind is written into the file.
@@ -50,6 +50,7 @@ Pass or fail checks that run without the clouds are in `tests/` and are listed i
 | 2026-12-23 | `PLANS` with `pilot` and `thesis` in every experiment, `--plan`, `python -m experiments plan --write` | the thesis run is fixed in `docs/PREREGISTRATION.md` before it starts |
 | 2026-12-23 | `experiments/models.py` and `python -m experiments model` | availability, cost, break-even, key-custody loss and concentration from stated inputs |
 | 2026-12-23 | `Orchestrator.trace` (timing only) | per-stage times for R03 |
+| 2026-12-23 | Service listen queue 5 to 512 in `services/bus.py`, `tests/unit/test_bus_concurrency.py` | the first pilot on the clouds showed 1 second stalls in parallel uploads (R04, S01, R03) and a connection reset in R05. Reproduced locally with 64 parallel callers: worst call 1.1 s and resets before, 0.12 s after |
 | 2026-12-23 | `docs/EXPERIMENT_DESIGN.md` | the design in one place, with what the runs cannot show |
 
 ## Decisions
