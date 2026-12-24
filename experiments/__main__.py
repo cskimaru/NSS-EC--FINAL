@@ -126,9 +126,10 @@ def _summary() -> int:
             lines += ["no run recorded", ""]
             continue
         rec = json.loads(runs[-1].read_text())
-        lines.append(f"run {rec['run']}, commit {rec['git']['commit'][:7]}, status {rec['status']}")
+        plan = rec.get("plan", "unknown")
+        lines.append(f"run {rec['run']}, plan {plan}, commit {rec['git']['commit'][:7]}")
         if rec["status"] != "VALID":
-            lines += [f"not a result: {rec['reason']}", ""]
+            lines += [f"not recorded as a result: {rec['reason']}", ""]
             continue
         for cloud, n in rec["bytes_confirmed_at_each_cloud"].items():
             lines.append(f"- bytes confirmed stored at {cloud}: {n}")
