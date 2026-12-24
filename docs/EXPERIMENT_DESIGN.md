@@ -41,6 +41,25 @@ What is measured, how often and how it is summarised. The thesis plan of every e
 | R04 | Does parallel upload help? | paired speedup | 4 sizes, 50 pairs |
 | R05 | How does it scale with clients? | latency and aggregate rate at 1, 2, 4, 8, 16, 32 clients | 3 sessions, 300 requests per level |
 
+## Large files, the `large` plan
+The thesis plan stops at 128 MiB. Cloud storage is used for large objects, and the earlier research of this project measured 100 MB to 1 GB, so a second plan covers 256 MiB, 512 MiB and 1 GiB. It is a separate plan with its own pre-registration (`docs/PREREGISTRATION_LARGE.md`, `python -m experiments plan --write --plan large`) and its own summary (`results/SUMMARY_large.md`). Together with the 128 MiB cell of the thesis plan it gives four points from 100 MB to 1 GB for the throughput experiments.
+
+| Id | Large plan | Why this many |
+|---|---|---|
+| S01 | 256, 512, 1024 MiB, 20 runs, 2 warm-up | a run at 1 GiB takes about a minute |
+| S04 | 256, 512, 1024 MiB, 2 files, all 512 subsets | each decodable subset is a full 1 GiB decode |
+| V01, C01 | 2^28, 2^29, 2^30 bytes, 3 files per size | stored bytes are deterministic, three files show it |
+| C02 | 256, 512, 1024 MiB, 10 rounds, 1 warm-up | five schemes per round, three full copies at 1 GiB |
+| C03 | 2^28 and 2^30 bytes | cost from the measured bytes |
+| R01 | 256, 512, 1024 MiB, 10 pairs per cloud | |
+| R03, R04 | 256, 512, 1024 MiB, 20 runs, 2 warm-up | |
+
+With 20 runs the 95% interval of a median is the 6th and 15th ordered value, with 10 runs the 2nd and 9th. P95 and p99 are not reported. Only the number of runs changes, the statistics are the ones above. S02, S03, V02, V03, R02 and R05 do not depend on file size and are not repeated.
+The estimate of 3 to 7 hours is from the 128 MiB medians scaled by size, it is not a measurement. `scripts/probe_large.sh` runs one 1 GiB round trip first and shows the memory it needs.
+
+## Baselines upload in parallel (C02)
+NSS-EC sends its 12 objects to the clouds in parallel. The first thesis run of C02 wrote the objects of the baselines one after another, which made NSS-EC look faster than RS(9,6) without encryption (530 ms against 783 ms at 16 MiB). That cannot be real, NSS-EC does strictly more work. The baselines now use the same parallel transfer, and C02 is run again. The first C02 run stays on file and is marked superseded.
+
 ## Closed-form models
 `python -m experiments model` prints read and write availability for given cloud availabilities (no built-in numbers). `experiments/models.py` also holds the cost model, break-even size, key-custody loss for 3 of 5 custodians, the guessing bound and the concentration measures f_max and HHI. They are arithmetic on stated inputs and are never presented as measurements.
 

@@ -18,6 +18,7 @@ GOAL = "sovereignty"
 PLANS = {
     "pilot": {"exponents": [10, 16, 20], "files_per_size": 2},
     "thesis": {"exponents": list(range(10, 28)), "files_per_size": 10},
+    "large": {"exponents": [28, 29, 30], "files_per_size": 3},
 }
 DEFAULTS = PLANS["pilot"]
 

@@ -32,6 +32,12 @@ PLANS = {
         "months": 12,
         "reads_per_month": 1,
     },
+    "large": {
+        "exponents": [28, 30],
+        "prices": "config/prices.json",
+        "months": 12,
+        "reads_per_month": 1,
+    },
 }
 DEFAULTS = PLANS["pilot"]
 KEYS = ("storage_per_gb_month", "egress_per_gb", "put_per_1000", "get_per_1000")

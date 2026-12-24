@@ -17,6 +17,7 @@ GOAL = "resilience"
 PLANS = {
     "pilot": {"sizes_mb": [1], "reps": 3, "warmup": 1},
     "thesis": {"sizes_mb": LADDER_MB[:4], "reps": 50, "warmup": 5},
+    "large": {"sizes_mb": [256, 512, 1024], "reps": 10, "warmup": 1},
 }
 DEFAULTS = PLANS["pilot"]
 

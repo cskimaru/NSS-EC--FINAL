@@ -2,7 +2,7 @@
 
 The living record of what is done, what is next and what changed. It is updated in the same commit as every change, and a copy is kept in the claude.ai Project at `nss-ec-final/TRACKER.md`.
 
-Last update: 2026-12-23 (first pilot run on the clouds, parallel-upload stall fixed), branch `standards-and-skills`.
+Last update: 2026-12-24 (thesis run done 2026-12-24 18:01 to 19:00, large-file plan added), branch `standards-and-skills`.
 
 ## Rule for every experiment
 An experiment counts only if real bytes reached all three clouds. After each upload the harness lists every bucket and checks that each cloud holds 3 shards of the exact expected size and 1 share. If not, the run is saved with status `INVALID` and its numbers are never quoted. Every result file carries the per-cloud object names and bytes as evidence. Test objects are deleted at the end of the run and anything left behind is written into the file.
@@ -75,3 +75,9 @@ Pass or fail checks that run without the clouds are in `tests/` and are listed i
 - Custodian shares: real distribution and a restore test.
 - Rotate the MinIO credentials that were hardcoded in the earlier repository before anything public.
 - Update the T01 report and the summary report from the new results, not from the old ones.
+
+## Log 2026-12-24
+- The first start of the thesis run (2026-12-23 19:23) was killed when the VS Code window was reloaded, after V01, V02 and V03. S01 to R05 and C03 were run again from `logs/resume.sh` (2026-12-24 18:01 to about 19:00), commit ed0ef13. Leftover objects of the killed S01 upload remain in the buckets (AWS-Japan 3, GCP-APAC 1, Azure-US 1 extra objects) and are to be removed by prefix `exp-` after the large run.
+- Findings to handle in the thesis. S02 shares: 46 of 306 changes not noticed, the read still returned the original data, 0 plaintext bytes released, to be split by changed field. C02 baselines uploaded one object after another, NSS-EC in parallel, fixed in the code and C02 is to be rerun. R02 time to error (0.7 ms) is the client refusing at once and is not reported. S04 decode times are pooled over three sizes and are reported per size. R05 at 16 clients is slower than at 8 and 32 and the cause is unknown, the 1 second stall seen in the pilot is the suspect.
+- Added the `large` plan (256 MiB, 512 MiB, 1 GiB) for S01, S04, V01, C01, C02, C03, R01, R03, R04, `scripts/probe_large.sh`, `scripts/run_large.sh`, `docs/PREREGISTRATION_LARGE.md` and plan-aware summaries (`results/SUMMARY.md` for the thesis plan, `results/SUMMARY_large.md`).
+- Measured results are now tracked in git, `.gitignore` ignores only `results/_smoke/`.

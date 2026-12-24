@@ -22,6 +22,7 @@ GOAL = "safety"
 PLANS = {
     "pilot": {"sizes_mb": [1], "reps": 3, "warmup": 1},
     "thesis": {"sizes_mb": LADDER_MB, "reps": 50, "warmup": 5},
+    "large": {"sizes_mb": [256, 512, 1024], "reps": 20, "warmup": 2},
 }
 DEFAULTS = PLANS["pilot"]
 

@@ -3,7 +3,7 @@
     python -m experiments list
     python -m experiments check                    services and clouds reachable, buckets listed
     python -m experiments run S01_roundtrip --plan pilot|thesis
-    python -m experiments run all --plan thesis
+    python -m experiments run all --plan thesis        (large: only the experiments that have one)
     python -m experiments plan --write             writes docs/PREREGISTRATION.md
     python -m experiments model --a1 .. --a2 .. --a3 ..   closed-form availability
     python -m experiments summary
@@ -53,23 +53,41 @@ def _fmt(value: object, indent: int = 4) -> list[str]:
     return [f"{pad}{value}"]
 
 
-def _plan_write() -> int:
-    """Write docs/PREREGISTRATION.md from the thesis plan of every experiment."""
+def newest_run_of_plan(paths: list, plan: str) -> dict | None:
+    """The newest run file of the list that was made with the given plan, or None."""
+    import json
+
+    for path in reversed(paths):
+        rec = json.loads(path.read_text())
+        if rec.get("plan") == plan:
+            return rec
+    return None
+
+
+def _plan_write(plan_name: str = "thesis") -> int:
+    """Write the pre-registration file of a plan from that plan of every experiment."""
     import hashlib
     import json
 
     from .harness import ROOT
 
+    suffix = "" if plan_name == "thesis" else f"_{plan_name.upper()}"
+    title = "the thesis runs" if plan_name == "thesis" else f"the {plan_name} runs"
     lines = [
-        "# Pre-registration of the thesis runs",
+        f"# Pre-registration of {title}",
         "",
-        "Written by `python -m experiments plan --write` from each experiment's `thesis` plan.",
-        "The commit that contains this file is tagged before the thesis runs start. Outliers are",
+        "Written by `python -m experiments plan --write"
+        + ("" if plan_name == "thesis" else f" --plan {plan_name}")
+        + f"` from each experiment's `{plan_name}` plan.",
+        "The commit that contains this file is tagged before the "
+        f"{plan_name} runs start. Outliers are",
         "kept. Only a run not recorded as a result may be repeated, and the repeat is logged.",
         "",
     ]
     for exp in registry.load().values():
-        plan = exp.PLANS["thesis"]
+        if plan_name not in exp.PLANS:
+            continue
+        plan = exp.PLANS[plan_name]
         digest = hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest()
         lines += [
             f"## {exp.ID}, {exp.TITLE}",
@@ -82,8 +100,8 @@ def _plan_write() -> int:
             f"sha256 of the plan: `{digest}`",
             "",
         ]
-    (ROOT / "docs" / "PREREGISTRATION.md").write_text("\n".join(lines))
-    print("wrote docs/PREREGISTRATION.md")
+    (ROOT / "docs" / f"PREREGISTRATION{suffix}.md").write_text("\n".join(lines))
+    print(f"wrote docs/PREREGISTRATION{suffix}.md")
     return 0
 
 
@@ -112,20 +130,20 @@ def _model(args: argparse.Namespace) -> int:
     return 0
 
 
-def _summary() -> int:
-    """Write results/SUMMARY.md from the newest run of every experiment."""
-    import json
-
+def _summary(plan_name: str = "thesis") -> int:
+    """Write results/SUMMARY.md (thesis plan) or SUMMARY_<plan>.md for the newest run of a plan."""
     from .harness import RESULTS
 
-    lines = ["# Summary of the newest run of every experiment", ""]
+    lines = [f"# Summary of the newest {plan_name} run of every experiment", ""]
     for exp in registry.load().values():
+        if plan_name not in exp.PLANS:
+            continue
         runs = sorted((RESULTS / exp.ID).glob("run_*.json"))
         lines.append(f"## {exp.ID}, {exp.TITLE}")
-        if not runs:
+        rec = newest_run_of_plan(runs, plan_name)
+        if rec is None:
             lines += ["no run recorded", ""]
             continue
-        rec = json.loads(runs[-1].read_text())
         plan = rec.get("plan", "unknown")
         lines.append(f"run {rec['run']}, plan {plan}, commit {rec['git']['commit'][:7]}")
         if rec["status"] != "VALID":
@@ -140,7 +158,8 @@ def _summary() -> int:
             else:
                 lines += [f"- {k}:", *["  " + x for x in sub]]
         lines.append("")
-    (RESULTS / "SUMMARY.md").write_text("\n".join(lines))
+    name = "SUMMARY.md" if plan_name == "thesis" else f"SUMMARY_{plan_name}.md"
+    (RESULTS / name).write_text("\n".join(lines))
     print("\n".join(lines))
     return 0
 
@@ -154,15 +173,17 @@ def main(argv: list[str]) -> int:
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("list")
     sub.add_parser("check")
-    sub.add_parser("summary")
+    su = sub.add_parser("summary")
+    su.add_argument("--plan", choices=["pilot", "thesis", "large"], default="thesis")
     pl = sub.add_parser("plan")
     pl.add_argument("--write", action="store_true")
+    pl.add_argument("--plan", choices=["thesis", "large"], default="thesis")
     mo = sub.add_parser("model")
     for name in ("a1", "a2", "a3", "a_owner_key"):
         mo.add_argument(f"--{name.replace('_', '-')}", type=float, required=True, dest=name)
     run = sub.add_parser("run")
     run.add_argument("id")
-    run.add_argument("--plan", choices=["pilot", "thesis"], default="pilot")
+    run.add_argument("--plan", choices=["pilot", "thesis", "large"], default="pilot")
     run.add_argument("--sizes-mb")
     run.add_argument("--reps", type=int)
     run.add_argument("--clients")
@@ -175,9 +196,9 @@ def main(argv: list[str]) -> int:
             print(f"{e.ID:24} {e.GOAL:12} {e.TITLE}")
         return 0
     if args.cmd == "summary":
-        return _summary()
+        return _summary(args.plan)
     if args.cmd == "plan":
-        return _plan_write()
+        return _plan_write(args.plan)
     if args.cmd == "model":
         return _model(args)
     rig = Rig.memory() if getattr(args, "memory", False) else Rig.real()
@@ -190,6 +211,11 @@ def main(argv: list[str]) -> int:
             print(f"unknown experiment {exp_id}")
             return 2
         mod = exps[exp_id]
+        if args.plan not in mod.PLANS:
+            if args.id == "all":
+                continue
+            print(f"{exp_id} has no {args.plan} plan")
+            return 2
         params = dict(mod.PLANS[args.plan])
         if args.sizes_mb and "sizes_mb" in params:
             params["sizes_mb"] = [float(x) for x in args.sizes_mb.split(",")]

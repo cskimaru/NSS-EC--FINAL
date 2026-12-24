@@ -9,6 +9,10 @@ many clouds must collude to read the data.
 
 import os
 import time
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
+from typing import Any
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
@@ -23,6 +27,7 @@ GOAL = "cost"
 PLANS = {
     "pilot": {"sizes_mb": [1], "reps": 3, "warmup": 1},
     "thesis": {"sizes_mb": [64 / 1024, 1, 16], "reps": 50, "warmup": 5},
+    "large": {"sizes_mb": [256, 512, 1024], "reps": 10, "warmup": 1},
 }
 DEFAULTS = PLANS["pilot"]
 SCHEMES = ["plain", "aesgcm_one_cloud", "rs_no_encryption", "three_copies", "nss_ec"]
@@ -34,6 +39,15 @@ DESIGN = {
     "three_copies": (2, 1),
     "nss_ec": (1, "2 plus the owner key"),
 }
+
+
+def parallel(fns: list[Callable[[], Any]]) -> list[Any]:
+    """Run the calls at the same time, one thread each, and return their results in order.
+    NSS-EC sends its objects to the clouds in parallel, so the baselines must too, or the
+    comparison would credit NSS-EC for a speed-up that the baselines were denied."""
+    with ThreadPoolExecutor(max_workers=len(fns)) as ex:
+        futures = [ex.submit(fn) for fn in fns]
+        return [f.result() for f in futures]
 
 
 def _timed(fn):
@@ -60,22 +74,25 @@ def _one(ctx: RunContext, scheme: str, data: bytes) -> dict:
         shards, padding = erasure.encode(data)
 
         def put():
-            for i, s in enumerate(shards):
-                view.write(i // SHARDS_PER_CSP, f"{fid}/shard_{i}", s)
+            parallel(
+                [
+                    partial(view.write, i // SHARDS_PER_CSP, f"{fid}/shard_{i}", s)
+                    for i, s in enumerate(shards)
+                ]
+            )
+
+        def get():
+            got = parallel(
+                [partial(view.read, i // SHARDS_PER_CSP, f"{fid}/shard_{i}") for i in range(6)]
+            )
+            return erasure.decode(got, list(range(6)), padding)
 
         _, up = _timed(put)
-        back, down = _timed(
-            lambda: erasure.decode(
-                [view.read(i // SHARDS_PER_CSP, f"{fid}/shard_{i}") for i in range(6)],
-                list(range(6)),
-                padding,
-            )
-        )
+        back, down = _timed(get)
     elif scheme == "three_copies":
 
         def put3():
-            for c in range(NUM_CSP):
-                view.write(c, f"{fid}/copy", data)
+            parallel([partial(view.write, c, f"{fid}/copy", data) for c in range(NUM_CSP)])
 
         _, up = _timed(put3)
         back, down = _timed(lambda: view.read(2, f"{fid}/copy"))
