@@ -42,7 +42,7 @@ What is measured, how often and how it is summarised. The thesis plan of every e
 | R05 | How does it scale with clients? | latency and aggregate rate at 1, 2, 4, 8, 16, 32 clients | 3 sessions, 300 requests per level |
 
 ## Large files, the `large` plan
-The thesis plan stops at 128 MiB. Cloud storage is used for large objects, and the earlier research of this project measured 100 MB to 1 GB, so a second plan covers 256 MiB, 512 MiB and 1 GiB. It is a separate plan with its own pre-registration (`docs/PREREGISTRATION_LARGE.md`, `python -m experiments plan --write --plan large`) and its own summary (`results/SUMMARY_large.md`). Together with the 128 MiB cell of the thesis plan it gives four points from 100 MB to 1 GB for the throughput experiments.
+The thesis plan stops at 128 MiB. Cloud storage is used for large objects, so a second plan covers 256 MiB, 512 MiB and 1 GiB. It is a separate plan with its own pre-registration (`docs/PREREGISTRATION_LARGE.md`, `python -m experiments plan --write --plan large`) and its own summary (`results/SUMMARY_large.md`). These three sizes were chosen by the author for run time and because V01 and C01 use powers of two. They are not the grid of the earlier research, which is the `grid` plan below. The large run is kept as an additional measurement at 256 MiB, 512 MiB and 1 GiB.
 
 | Id | Large plan | Why this many |
 |---|---|---|
@@ -56,6 +56,19 @@ The thesis plan stops at 128 MiB. Cloud storage is used for large objects, and t
 
 With 20 runs the 95% interval of a median is the 6th and 15th ordered value, with 10 runs the 2nd and 9th. P95 and p99 are not reported. Only the number of runs changes, the statistics are the ones above. S02, S03, V02, V03, R02 and R05 do not depend on file size and are not repeated.
 The estimate of 3 to 7 hours is from the 128 MiB medians scaled by size, it is not a measurement. `scripts/probe_large.sh` runs one 1 GiB round trip first and shows the memory it needs.
+
+## The grid of the earlier research, the `grid` plan
+The earlier research measured 100 to 1000 MB in steps of 100 (T01 with 10 sizes and 30 runs each, T10 with 7 of them and 10 runs each). In that code 1 MB is 1024 * 1024 bytes, so the `grid` plan uses 100, 200, ... 1000 MiB (`GRID_MB` in `experiments/harness.py`). It has its own pre-registration (`docs/PREREGISTRATION_GRID.md`, `python -m experiments plan --write --plan grid`), its own summary (`results/SUMMARY_grid.md`) and its own script (`scripts/run_grid.sh`). The plans of the other experiments are not changed.
+
+| Id | Grid plan |
+|---|---|
+| S01, R03, R04 | 10 sizes, 20 runs, 2 warm-up |
+| R01, C02 | 10 sizes, 10 runs (10 pairs per cloud in R01), 1 warm-up |
+| S04 | 10 sizes, 1 file per size, all 512 subsets |
+| V01, C01 | 10 sizes, 3 files per size |
+| C03 | 10 sizes, one file per size |
+
+The number of runs is inside the range of the earlier tests (10 to 30). The data written per run is about 3 times that of the large plan, so the estimate is 15 to 18 hours. It is scaled from the durations of the large run (4 hours 53 minutes up to the start of C03) and is not a measurement.
 
 ## Baselines upload in parallel (C02)
 NSS-EC sends its 12 objects to the clouds in parallel. The first thesis run of C02 wrote the objects of the baselines one after another, which made NSS-EC look faster than RS(9,6) without encryption (530 ms against 783 ms at 16 MiB). That cannot be real, NSS-EC does strictly more work. The baselines now use the same parallel transfer, and C02 is run again. The first C02 run stays on file and is marked superseded.

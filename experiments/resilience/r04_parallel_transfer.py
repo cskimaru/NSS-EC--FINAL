@@ -7,7 +7,7 @@ the speedup, sequential time over parallel time, as a ratio of medians with a bo
 
 import time
 
-from experiments.harness import LADDER_MB, RunContext, payload, size_label
+from experiments.harness import GRID_MB, LADDER_MB, RunContext, payload, size_label
 from experiments.stats import ratio_of_medians, summarize
 
 ID = "R04_parallel_transfer"
@@ -17,6 +17,7 @@ PLANS = {
     "pilot": {"sizes_mb": [1], "reps": 3, "warmup": 1},
     "thesis": {"sizes_mb": LADDER_MB[1:], "reps": 50, "warmup": 5},
     "large": {"sizes_mb": [256, 512, 1024], "reps": 20, "warmup": 2},
+    "grid": {"sizes_mb": GRID_MB, "reps": 20, "warmup": 2},
 }
 DEFAULTS = PLANS["pilot"]
 

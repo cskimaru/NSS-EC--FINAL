@@ -2,7 +2,7 @@
 
 The living record of what is done, what is next and what changed. It is updated in the same commit as every change, and a copy is kept in the claude.ai Project at `nss-ec-final/TRACKER.md`.
 
-Last update: 2026-12-24 (thesis run done 2026-12-24 18:01 to 19:00, large-file plan added), branch `standards-and-skills`.
+Last update: 2026-12-25 (large run done, grid plan added), branch `standards-and-skills`.
 
 ## Rule for every experiment
 An experiment counts only if real bytes reached all three clouds. After each upload the harness lists every bucket and checks that each cloud holds 3 shards of the exact expected size and 1 share. If not, the run is saved with status `INVALID` and its numbers are never quoted. Every result file carries the per-cloud object names and bytes as evidence. Test objects are deleted at the end of the run and anything left behind is written into the file.
@@ -81,3 +81,13 @@ Pass or fail checks that run without the clouds are in `tests/` and are listed i
 - Findings to handle in the thesis. S02 shares: 46 of 306 changes not noticed, the read still returned the original data, 0 plaintext bytes released, to be split by changed field. C02 baselines uploaded one object after another, NSS-EC in parallel, fixed in the code and C02 is to be rerun. R02 time to error (0.7 ms) is the client refusing at once and is not reported. S04 decode times are pooled over three sizes and are reported per size. R05 at 16 clients is slower than at 8 and 32 and the cause is unknown, the 1 second stall seen in the pilot is the suspect.
 - Added the `large` plan (256 MiB, 512 MiB, 1 GiB) for S01, S04, V01, C01, C02, C03, R01, R03, R04, `scripts/probe_large.sh`, `scripts/run_large.sh`, `docs/PREREGISTRATION_LARGE.md` and plan-aware summaries (`results/SUMMARY.md` for the thesis plan, `results/SUMMARY_large.md`).
 - Measured results are now tracked in git, `.gitignore` ignores only `results/_smoke/`.
+
+## Log 2026-12-25
+- The large run (tag `prereg-large-v1`, commit 57057dc) ran 2026-12-24 20:41 to 2026-12-25 01:35. Seven experiments recorded a result (S01, S04, C01, C03, R01, R03, R04). V01 stopped at the start with `IncompleteBody` on a connector upload (run 6). C02 stopped after 40 minutes with `SlowDownWrite` from the storage server after 2 retries (run 5), its plain one-copy upload at 256 MiB already shows a slow tail (median 4.2 s, slowest 13.8 s). Neither wrote a result, and the final bucket check shows no objects left by them.
+- A rerun of V01 (run 7) failed with `Connection refused` because the services were not running. It never reached the clouds. The results were copied to `~/results-backup-1225` on the workstation.
+- Sizes. The large plan uses 256, 512 and 1024 MiB. That was the author's choice and not the grid of the earlier research (100 to 1000 MB in steps of 100, 1 MB = 1024 * 1024 bytes). The `grid` plan was added for S01, S04, V01, C01, C02, C03, R01, R03, R04 with 100 to 1000 MiB, `scripts/run_grid.sh` and `docs/PREREGISTRATION_GRID.md`. V01, C01 and C03 now accept `sizes_mb` as well as `exponents`.
+- Findings of the large run to handle in the thesis. R01 reads are 10 to 12% slower with AWS-Japan or GCP-APAC down and unchanged with Azure-US down, likely because Azure holds only parity shards and nothing has to be decoded, not yet tested. Upload at 1 GiB is wide in R03 (median 17.0 s, IQR 7.1 s) and R04 (parallel IQR 8.3 s), while S01 was steady (IQR 0.4 MiB/s), and C02 met the write limit of the storage server. The cause is unknown, a slowdown of the NAS under sustained writes is one candidate. S01 adds 60 round trips without a mismatch, 0 in 310 with the thesis run. The upload time of S01 equals prepare plus upload of R03 at 1 GiB (37.3 s).
+
+## Next
+- Rerun V01 and C02 of the large plan with the services running (the failed runs stay on file). Rerun C02 of the thesis plan (the baselines upload in parallel now). Run the `grid` plan after tagging `prereg-grid-v1`.
+- Remove the leftover `exp-` objects of the killed S01 upload after the runs, never the 4 `test-001` objects.

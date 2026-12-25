@@ -13,7 +13,14 @@ ratio, the break-even file size, and a +-50% sensitivity on each price in turn.
 import json
 from pathlib import Path
 
-from experiments.harness import InvalidRun, RunContext, payload_bytes, size_label
+from experiments.harness import (
+    GRID_MB,
+    InvalidRun,
+    RunContext,
+    payload_bytes,
+    size_label,
+    sizes_in_bytes,
+)
 from experiments.models import break_even_size, cost_per_file
 
 ID = "C03_monthly_cost"
@@ -34,6 +41,12 @@ PLANS = {
     },
     "large": {
         "exponents": [28, 30],
+        "prices": "config/prices.json",
+        "months": 12,
+        "reads_per_month": 1,
+    },
+    "grid": {
+        "sizes_mb": GRID_MB,
         "prices": "config/prices.json",
         "months": 12,
         "reads_per_month": 1,
@@ -71,8 +84,7 @@ def run(ctx: RunContext) -> None:
     ctx.summary["currency"] = prices.get("currency", "unspecified")
     ctx.summary["months"] = months
     ctx.summary["reads_per_month"] = reads
-    for exp in ctx.params["exponents"]:
-        n = 1 << exp
+    for n in sizes_in_bytes(ctx.params):
         label = size_label(n / (1 << 20))
         fid = ctx.rig.new_id("c03")
         ev = ctx.put(fid, payload_bytes(n))

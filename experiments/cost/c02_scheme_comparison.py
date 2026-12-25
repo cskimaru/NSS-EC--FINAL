@@ -18,7 +18,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from core import erasure
 from core.constants import NUM_CSP, SHARDS_PER_CSP
-from experiments.harness import RunContext, payload, repeat, sha256, size_label
+from experiments.harness import GRID_MB, RunContext, payload, repeat, sha256, size_label
 from experiments.stats import summarize
 
 ID = "C02_scheme_comparison"
@@ -28,6 +28,7 @@ PLANS = {
     "pilot": {"sizes_mb": [1], "reps": 3, "warmup": 1},
     "thesis": {"sizes_mb": [64 / 1024, 1, 16], "reps": 50, "warmup": 5},
     "large": {"sizes_mb": [256, 512, 1024], "reps": 10, "warmup": 1},
+    "grid": {"sizes_mb": GRID_MB, "reps": 10, "warmup": 1},
 }
 DEFAULTS = PLANS["pilot"]
 SCHEMES = ["plain", "aesgcm_one_cloud", "rs_no_encryption", "three_copies", "nss_ec"]

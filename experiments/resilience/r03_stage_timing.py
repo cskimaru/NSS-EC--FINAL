@@ -8,7 +8,7 @@ per size: median with 95% interval for each stage and its share of the total.
 
 import time
 
-from experiments.harness import LADDER_MB, RunContext, payload, size_label
+from experiments.harness import GRID_MB, LADDER_MB, RunContext, payload, size_label
 from experiments.stats import summarize
 
 ID = "R03_stage_timing"
@@ -18,6 +18,7 @@ PLANS = {
     "pilot": {"sizes_mb": [1], "reps": 3, "warmup": 1},
     "thesis": {"sizes_mb": LADDER_MB, "reps": 50, "warmup": 5},
     "large": {"sizes_mb": [256, 512, 1024], "reps": 20, "warmup": 2},
+    "grid": {"sizes_mb": GRID_MB, "reps": 20, "warmup": 2},
 }
 DEFAULTS = PLANS["pilot"]
 STAGE = {

@@ -13,7 +13,7 @@ python -m experiments model --a1 .. --a2 .. --a3 .. --a-owner-key ..
 python -m experiments summary
 ```
 
-Each experiment has a `pilot` plan (small, a first look) and a `thesis` plan (the reported run, 1 KiB to 128 MiB). Nine experiments also have a `large` plan (256 MiB, 512 MiB, 1 GiB), run with `scripts/run_large.sh` after `scripts/probe_large.sh` shows that the workstation holds a 1 GiB file. The design, the statistics and what the runs cannot show are in `docs/EXPERIMENT_DESIGN.md`.
+Each experiment has a `pilot` plan (small, a first look) and a `thesis` plan (the reported run, 1 KiB to 128 MiB). Nine experiments also have a `large` plan (256 MiB, 512 MiB, 1 GiB), run with `scripts/run_large.sh` after `scripts/probe_large.sh` shows that the workstation holds a 1 GiB file. The same nine have a `grid` plan, 100 to 1000 MiB in steps of 100 as in the earlier research, run with `scripts/run_grid.sh`. The design, the statistics and what the runs cannot show are in `docs/EXPERIMENT_DESIGN.md`.
 
 The services must be running (`scripts/run_services.sh`) and `config/endpoints.json` must exist.
 

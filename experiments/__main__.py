@@ -3,7 +3,7 @@
     python -m experiments list
     python -m experiments check                    services and clouds reachable, buckets listed
     python -m experiments run S01_roundtrip --plan pilot|thesis
-    python -m experiments run all --plan thesis        (large: only the experiments that have one)
+    python -m experiments run all --plan thesis        (large, grid: experiments with such a plan)
     python -m experiments plan --write             writes docs/PREREGISTRATION.md
     python -m experiments model --a1 .. --a2 .. --a3 ..   closed-form availability
     python -m experiments summary
@@ -174,16 +174,16 @@ def main(argv: list[str]) -> int:
     sub.add_parser("list")
     sub.add_parser("check")
     su = sub.add_parser("summary")
-    su.add_argument("--plan", choices=["pilot", "thesis", "large"], default="thesis")
+    su.add_argument("--plan", choices=["pilot", "thesis", "large", "grid"], default="thesis")
     pl = sub.add_parser("plan")
     pl.add_argument("--write", action="store_true")
-    pl.add_argument("--plan", choices=["thesis", "large"], default="thesis")
+    pl.add_argument("--plan", choices=["thesis", "large", "grid"], default="thesis")
     mo = sub.add_parser("model")
     for name in ("a1", "a2", "a3", "a_owner_key"):
         mo.add_argument(f"--{name.replace('_', '-')}", type=float, required=True, dest=name)
     run = sub.add_parser("run")
     run.add_argument("id")
-    run.add_argument("--plan", choices=["pilot", "thesis", "large"], default="pilot")
+    run.add_argument("--plan", choices=["pilot", "thesis", "large", "grid"], default="pilot")
     run.add_argument("--sizes-mb")
     run.add_argument("--reps", type=int)
     run.add_argument("--clients")

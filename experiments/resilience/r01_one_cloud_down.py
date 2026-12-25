@@ -8,7 +8,7 @@ taken in random order, 50 pairs per cell in the thesis plan. Reported: median re
 interval, plus the count of reads whose SHA-256 differs.
 """
 
-from experiments.harness import LADDER_MB, RunContext, payload, sha256, size_label
+from experiments.harness import GRID_MB, LADDER_MB, RunContext, payload, sha256, size_label
 from experiments.stats import proportion, ratio_of_medians, summarize
 
 ID = "R01_one_cloud_down"
@@ -18,6 +18,7 @@ PLANS = {
     "pilot": {"sizes_mb": [1], "reps": 3, "warmup": 1},
     "thesis": {"sizes_mb": LADDER_MB[:4], "reps": 50, "warmup": 5},
     "large": {"sizes_mb": [256, 512, 1024], "reps": 10, "warmup": 1},
+    "grid": {"sizes_mb": GRID_MB, "reps": 10, "warmup": 1},
 }
 DEFAULTS = PLANS["pilot"]
 

@@ -8,7 +8,14 @@ files per size, so the grid is wide and the file count per size is small.
 """
 
 from core.constants import NUM_CSP, RS_K, SHAMIR_K
-from experiments.harness import RunContext, payload_bytes, shard_size, size_label
+from experiments.harness import (
+    GRID_MB,
+    RunContext,
+    payload_bytes,
+    shard_size,
+    size_label,
+    sizes_in_bytes,
+)
 from experiments.models import f_max, hhi
 from experiments.stats import proportion, summarize
 
@@ -19,6 +26,7 @@ PLANS = {
     "pilot": {"exponents": [10, 16, 20], "files_per_size": 2},
     "thesis": {"exponents": list(range(10, 28)), "files_per_size": 10},
     "large": {"exponents": [28, 29, 30], "files_per_size": 3},
+    "grid": {"sizes_mb": GRID_MB, "files_per_size": 3},
 }
 DEFAULTS = PLANS["pilot"]
 
@@ -27,8 +35,7 @@ def run(ctx: RunContext) -> None:
     fmax_all: list[float] = []
     hhi_all: list[float] = []
     wrong_size = able_alone = checked = 0
-    for exp in ctx.params["exponents"]:
-        n = 1 << exp
+    for n in sizes_in_bytes(ctx.params):
         label = size_label(n / (1 << 20))
         for rep in range(ctx.params["files_per_size"]):
             fid = ctx.rig.new_id("v01")

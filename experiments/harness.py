@@ -34,6 +34,8 @@ RESULTS = ROOT / "results"
 MB = 1024 * 1024
 KIB = 1 / 1024  # one KiB expressed in MiB
 LADDER_MB = [1 * KIB, 64 * KIB, 1, 16, 128]  # 1 KiB, 64 KiB, 1 MiB, 16 MiB, 128 MiB
+# The grid of the earlier research, 100 to 1000 in steps of 100. Its "MB" is 1024 * 1024 bytes.
+GRID_MB = list(range(100, 1001, 100))
 
 
 class InvalidRun(Exception):  # noqa: N818
@@ -439,3 +441,10 @@ def payload(size_mb: float) -> bytes:
 
 def payload_bytes(n: int) -> bytes:
     return os.urandom(n)
+
+
+def sizes_in_bytes(params: dict) -> list[int]:
+    """File sizes of a plan in bytes, from sizes_mb (MiB) or from exponents (powers of two)."""
+    if "sizes_mb" in params:
+        return [round(float(s) * MB) for s in params["sizes_mb"]]
+    return [1 << int(e) for e in params["exponents"]]

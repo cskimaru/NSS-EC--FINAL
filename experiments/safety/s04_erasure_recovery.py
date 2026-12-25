@@ -11,7 +11,7 @@ from itertools import combinations
 
 from core import erasure
 from core.constants import NUM_CSP, RS_K, RS_N
-from experiments.harness import LADDER_MB, RunContext, payload, sha256, size_label
+from experiments.harness import GRID_MB, LADDER_MB, RunContext, payload, sha256, size_label
 from experiments.stats import proportion
 
 ID = "S04_erasure_recovery"
@@ -21,6 +21,7 @@ PLANS = {
     "pilot": {"sizes_mb": [LADDER_MB[1]], "files": 2},
     "thesis": {"sizes_mb": [LADDER_MB[1], 1, 16], "files": 30},
     "large": {"sizes_mb": [256, 512, 1024], "files": 2},
+    "grid": {"sizes_mb": GRID_MB, "files": 1},
 }
 DEFAULTS = PLANS["pilot"]
 

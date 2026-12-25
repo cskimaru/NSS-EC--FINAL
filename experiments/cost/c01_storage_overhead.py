@@ -7,7 +7,14 @@ fixed part (28 bytes per shard, the shares) that makes small files expensive.
 """
 
 from core.constants import RS_K, RS_N
-from experiments.harness import RunContext, payload_bytes, shard_size, size_label
+from experiments.harness import (
+    GRID_MB,
+    RunContext,
+    payload_bytes,
+    shard_size,
+    size_label,
+    sizes_in_bytes,
+)
 from experiments.stats import summarize
 
 ID = "C01_storage_overhead"
@@ -17,14 +24,14 @@ PLANS = {
     "pilot": {"exponents": [10, 16, 20], "files_per_size": 2},
     "thesis": {"exponents": list(range(10, 28)), "files_per_size": 10},
     "large": {"exponents": [28, 29, 30], "files_per_size": 3},
+    "grid": {"sizes_mb": GRID_MB, "files_per_size": 3},
 }
 DEFAULTS = PLANS["pilot"]
 
 
 def run(ctx: RunContext) -> None:
     gaps: list[float] = []
-    for exp in ctx.params["exponents"]:
-        n = 1 << exp
+    for n in sizes_in_bytes(ctx.params):
         ratios: list[float] = []
         for _rep in range(ctx.params["files_per_size"]):
             fid = ctx.rig.new_id("c01")
