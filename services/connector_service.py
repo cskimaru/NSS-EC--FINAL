@@ -4,9 +4,19 @@ config/endpoints.json (not in git) = [{"name","s3_url","access_key","secret_key"
 """
 
 import json
+import os
 from pathlib import Path
 
 from .bus import Service
+
+
+def read_timeout_s() -> int:
+    """Seconds a socket may wait on a cloud: 120, or NSS_S3_READ_TIMEOUT if a positive integer."""
+    try:
+        value = int(os.environ.get("NSS_S3_READ_TIMEOUT", ""))
+    except ValueError:
+        return 120
+    return value if value > 0 else 120
 
 
 def build(endpoints: list[dict]) -> Service:
@@ -16,7 +26,7 @@ def build(endpoints: list[dict]) -> Service:
     cfg = Config(
         max_pool_connections=20,
         connect_timeout=5,
-        read_timeout=120,
+        read_timeout=read_timeout_s(),
         retries={"max_attempts": 2, "mode": "adaptive"},
     )
     clients = [
