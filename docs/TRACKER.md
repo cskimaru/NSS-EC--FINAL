@@ -99,3 +99,7 @@ V01 of the large plan failed a second time (run 8, IncompleteBody at connector/p
 ## Log 2026-12-28 (C02 of the large plan)
 
 C02 failed three times (runs 5, 6, 7). Run 7 ran with the new code and `NSS_S3_READ_TIMEOUT=600` and still stopped, with `SlowDownWrite` ("reduce your request rate"), a reply sent by the storage server. The longer client timeout was therefore not the cause of that failure. C02 writes the most data of any experiment, about 150 GiB over the three large sizes. `NSS_S3_MAX_ATTEMPTS` (default 2) now sets the number of tries per S3 call. A retry gives the server time to recover. Runs that set it record a deviation from the pre-registration, applied to every scheme alike.
+
+## Log 2026-12-28 (C02 run 8)
+
+C02 of the large plan failed a fourth time (run 8, `SlowDownWrite`, "reached max retries: 2") although the services had `NSS_S3_MAX_ATTEMPTS=8`. The cause is in the test code. The four baselines of C02 write through the harness client (`S3View`), which did not read the two settings. It also set `read_timeout` 120 and the library default retries. `S3View` now uses the same timeout and tries as the connector. The settings must be exported in the shell that runs `python -m experiments`, as well as in the services. The failed runs 5 to 8 of C02 stay in `results/` as failed attempts.

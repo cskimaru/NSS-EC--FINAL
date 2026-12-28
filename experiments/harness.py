@@ -58,7 +58,15 @@ class S3View:
         import boto3
         from botocore.config import Config
 
-        cfg = Config(max_pool_connections=20, connect_timeout=5, read_timeout=120)
+        from services.connector_service import max_attempts, read_timeout_s
+
+        # The same timeout and tries as the connector, so baselines and NSS-EC are treated alike.
+        cfg = Config(
+            max_pool_connections=20,
+            connect_timeout=5,
+            read_timeout=read_timeout_s(),
+            retries={"max_attempts": max_attempts(), "mode": "adaptive"},
+        )
         self.endpoints = endpoints
         self.names = [e["name"] for e in endpoints]
         self.clients = [
