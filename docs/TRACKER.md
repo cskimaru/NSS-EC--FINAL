@@ -95,3 +95,7 @@ Pass or fail checks that run without the clouds are in `tests/` and are listed i
 ## Log 2026-12-25 (V01 rerun)
 
 V01 of the large plan failed a second time (run 8, IncompleteBody at connector/put) with the services running, so the first failure was not a missing service. The S3 socket timeout was fixed at 120 s. A write that stalls longer than that on the NAS would end as an incomplete body. This is a candidate cause and is not confirmed. The connector now reads `NSS_S3_READ_TIMEOUT` (default 120). Runs started with the variable set record a deviation from the earlier setting. A timeout never changes the timing of a write that succeeds.
+
+## Log 2026-12-28 (C02 of the large plan)
+
+C02 failed three times (runs 5, 6, 7). Run 7 ran with the new code and `NSS_S3_READ_TIMEOUT=600` and still stopped, with `SlowDownWrite` ("reduce your request rate"), a reply sent by the storage server. The longer client timeout was therefore not the cause of that failure. C02 writes the most data of any experiment, about 150 GiB over the three large sizes. `NSS_S3_MAX_ATTEMPTS` (default 2) now sets the number of tries per S3 call. A retry gives the server time to recover. Runs that set it record a deviation from the pre-registration, applied to every scheme alike.

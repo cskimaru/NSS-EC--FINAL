@@ -19,6 +19,15 @@ def read_timeout_s() -> int:
     return value if value > 0 else 120
 
 
+def max_attempts() -> int:
+    """Tries per S3 call: 2, or NSS_S3_MAX_ATTEMPTS if a positive integer."""
+    try:
+        value = int(os.environ.get("NSS_S3_MAX_ATTEMPTS", ""))
+    except ValueError:
+        return 2
+    return value if value > 0 else 2
+
+
 def build(endpoints: list[dict]) -> Service:
     import boto3
     from botocore.config import Config
@@ -27,7 +36,7 @@ def build(endpoints: list[dict]) -> Service:
         max_pool_connections=20,
         connect_timeout=5,
         read_timeout=read_timeout_s(),
-        retries={"max_attempts": 2, "mode": "adaptive"},
+        retries={"max_attempts": max_attempts(), "mode": "adaptive"},
     )
     clients = [
         boto3.client(
