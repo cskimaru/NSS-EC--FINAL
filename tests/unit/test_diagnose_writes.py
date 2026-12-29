@@ -20,3 +20,15 @@ def test_failure_is_recorded_not_raised():
 
     out = soak(Broken(MemoryClouds()), csp=0, rounds=2, size=16, parallel=1)
     assert [r["error"] for r in out] == ["RuntimeError: drives offline"] * 2
+
+
+def test_custom_writer_is_used_instead_of_the_view():
+    view = MemoryView(MemoryClouds())
+    seen = []
+
+    def writer(csp, key, data):
+        seen.append((csp, len(data)))
+
+    out = soak(view, csp=2, rounds=1, size=64, parallel=2, write=writer)
+    assert seen == [(2, 64), (2, 64)]
+    assert all(r["error"] == "" for r in out)
