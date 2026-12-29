@@ -103,3 +103,7 @@ C02 failed three times (runs 5, 6, 7). Run 7 ran with the new code and `NSS_S3_R
 ## Log 2026-12-28 (C02 run 8)
 
 C02 of the large plan failed a fourth time (run 8, `SlowDownWrite`, "reached max retries: 2") although the services had `NSS_S3_MAX_ATTEMPTS=8`. The cause is in the test code. The four baselines of C02 write through the harness client (`S3View`), which did not read the two settings. It also set `read_timeout` 120 and the library default retries. `S3View` now uses the same timeout and tries as the connector. The settings must be exported in the shell that runs `python -m experiments`, as well as in the services. The failed runs 5 to 8 of C02 stay in `results/` as failed attempts.
+
+## Log 2026-12-29 (grid run and the MinIO errors)
+
+The grid run recorded 2 of 9 experiments (S04, C03). The other seven stopped with `IncompleteBody` at `connector/put`. V01 run 10 stopped on its twelfth file, a 400 MiB one, after 180 s, so the failure is not tied to a size. A rerun of V01 then failed on a list request with a MinIO `InternalError` ("listPathRaw: 0 drives provided"). The three MinIO health endpoints returned 200 a few minutes later. The errors are therefore intermittent and come from the MinIO servers, not from the test code. `tools/diagnose_writes.py` writes large objects straight to each cloud and lists every failure with its time, to find which instance fails. Experiments are not rerun until the cause is known.
