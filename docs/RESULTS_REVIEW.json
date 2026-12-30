@@ -1,0 +1,15 @@
+{
+  "V02_collusion/thesis/4": {"verdict": "usable", "note": "Reviewed against the raw file. Report as a sanity check, security rests on AES-256 and HKDF."},
+  "V03_end_to_end/thesis/4": {"verdict": "usable", "note": "Reviewed. By company country all three providers are in the United States."},
+  "S02_tamper_detection/thesis/4": {"verdict": "usable", "note": "Reviewed. Shares 260 of 306 detected, report as found, no altered data was released."},
+  "S03_ciphertext_entropy/thesis/4": {"verdict": "usable", "note": "Reviewed."},
+  "R02_two_clouds_down/thesis/4": {"verdict": "usable", "note": "Reviewed. Shows the read fails closed, 0.7 ms is the client refusing, not a detection time."},
+  "R05_concurrent_clients/thesis/5": {"verdict": "rerun", "note": "16 clients cell shows 1427.7 ms median, likely a storage stall. Rerun the whole run alone."},
+  "V01_placement/grid/12": {"verdict": "usable", "note": "Reviewed with its report."},
+  "C01_storage_overhead/grid/7": {"verdict": "usable", "note": "Reviewed with its report. Stored bytes equal the model exactly."},
+  "S01_roundtrip/grid/9": {"verdict": "usable", "note": "Reviewed with its report. Slow uploads kept, not yet checked against NAS drive events."},
+  "R03_stage_timing/grid/7": {"verdict": "usable", "note": "Reviewed with its report."},
+  "R04_parallel_transfer/grid/8": {"verdict": "usable", "note": "Reviewed with its report."},
+  "C02_scheme_comparison/grid/11": {"verdict": "usable", "note": "Reviewed with its report."},
+  "R01_one_cloud_down/grid/7": {"verdict": "usable", "note": "Reviewed with its report."}
+}
